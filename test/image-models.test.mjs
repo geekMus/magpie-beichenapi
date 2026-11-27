@@ -1,0 +1,118 @@
+import assert from "node:assert/strict"
+import test from "node:test"
+import { BeichenApiPlugin } from "../index.mjs"
+
+const BASE = "https://images.example.com"
+const auth = (key = "sk-image-test") => ({ type: "api", key, metadata: { baseURL: BASE } })
+const json = (body, status = 200) => new Response(JSON.stringify(body), { status })
+
+function mockCatalog(t, entries) {
+  const calls = []
+  t.mock.method(globalThis, "fetch", async (input, init) => {
+    const url = String(input)
+    calls.push({ url, init })
+    if (new URL(url).pathname === "/v1/models") return json({ data: entries })
+    if (url.includes("/backend-api/codex/models")) return json({ models: [] })
+    return new Response(null, { status: 404 })
+  })
+  return calls
+}
+
+async function discover(t, entries) {
+  mockCatalog(t, entries)
+  const plugin = await BeichenApiPlugin()
+  return plugin.provider.models({ models: {} }, { auth: auth() })
+}
+
+test("gpt-image-2 family is exposed as native Images API models", async (t) => {
+  const ids = ["gpt-image-2", "gpt-image-2.5-flare", "gpt-image-2.5-sunburst"]
+  const found = await discover(t, ids.map((id) => ({ id })))
+  for (const id of ids) {
+    const model = found[id]
+    assert.ok(model, id)
+    assert.equal(model.api.npm, "@ai-sdk/openai-compatible", id)
+    assert.equal(model.api.url, BASE + "/v1", id)
+    assert.equal(model.capabilities.output.image, true, id)
+    assert.equal(model.capabilities.output.text, false, id)
+    assert.equal(model.capabilities.input.image, true, id)
+    assert.deepEqual(model.variants, {}, id)
+    if ("reasoning" in model.capabilities) assert.equal(model.capabilities.reasoning, false, id)
+  }
+})
+
+test("gpt-5.5 stays on responses and keeps text output", async (t) => {
+  const found = await discover(t, [{ id: "gpt-5.5" }])
+  const model = found["gpt-5.5"]
+  assert.equal(model.api.npm, "@ai-sdk/openai")
+  assert.equal(model.capabilities.output.image, false)
+  assert.equal(model.capabilities.output.text, true)
+  assert.equal(model.capabilities.reasoning, true)
+})
+
+test("gemini-3-pro-image stays on gemini instead of the Images API", async (t) => {
+  const found = await discover(t, [{ id: "gemini-3-pro-image" }])
+  const model = found["gemini-3-pro-image"]
+  assert.equal(model.api.npm, "@ai-sdk/google")
+  assert.equal(model.api.url, BASE + "/v1beta")
+  assert.equal(model.capabilities.output.image, false)
+  assert.equal(model.capabilities.output.text, true)
+})
+
+test("gpt-5-image stays on responses and does not enter the image catalog", async (t) => {
+  const found = await discover(t, [{ id: "gpt-5-image" }])
+  const model = found["gpt-5-image"]
+  assert.equal(model.api.npm, "@ai-sdk/openai")
+  assert.equal(model.capabilities.output.image, false)
+  assert.equal(model.capabilities.output.text, true)
+})
+
+test("output_modalities and image.batch.model entries are recognized as image models", async (t) => {
+  const entries = [
+    { id: "mosaic-01", output_modalities: ["image"] },
+    { id: "batch-render-7", type: "image.batch.model" },
+  ]
+  const found = await discover(t, entries)
+  for (const { id } of entries) {
+    const model = found[id]
+    assert.ok(model, id)
+    assert.equal(model.api.npm, "@ai-sdk/openai-compatible", id)
+    assert.equal(model.capabilities.output.image, true, id)
+    assert.equal(model.capabilities.output.text, false, id)
+    assert.deepEqual(model.variants, {}, id)
+  }
+})
+
+test("input_modalities image marks a chat model as vision capable", async (t) => {
+  const found = await discover(t, [{ id: "vision-chat", input_modalities: ["text", "image"] }])
+  const model = found["vision-chat"]
+  assert.equal(model.api.npm, "@ai-sdk/openai-compatible")
+  assert.equal(model.capabilities.input.image, true)
+  assert.equal(model.capabilities.output.image, false)
+  assert.equal(model.capabilities.output.text, true)
+})
+
+test("capabilities that declare both text and image output stay chat models", async (t) => {
+  const found = await discover(t, [{
+    id: "gpt-5-vision",
+    capabilities: { output: { text: true, image: true } },
+  }])
+  const model = found["gpt-5-vision"]
+  assert.equal(model.capabilities.output.text, true)
+  assert.equal(model.capabilities.output.image, false)
+})
+
+test("video models never enter the image-generation catalog", async (t) => {
+  const entries = [
+    { id: "wan2.5-i2v" },
+    { id: "wanx2.1-t2v" },
+    { id: "grok-imagine-video" },
+    { id: "sora-2" },
+  ]
+  const found = await discover(t, entries)
+  for (const { id } of entries) {
+    const model = found[id]
+    assert.ok(model, id)
+    assert.equal(model.capabilities.output.image, false, id)
+    assert.equal(model.capabilities.output.text, true, id)
+  }
+})

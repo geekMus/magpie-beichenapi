@@ -1,0 +1,54 @@
+{
+  "name": "magpie-beichenapi",
+  "version": "0.1.0",
+  "description": "Magpie provider for 北辰 API: subscriptions, balance, model catalog, four API protocols and native image generation",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "image.png",
+    "assets/icon.svg",
+    "README.md",
+    "README.en.md",
+    "LICENSE",
+    "examples/options.json"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check index.mjs",
+    "hooks:install": "git config --local core.hooksPath .githooks"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "magpie",
+    "magpie-plugin",
+    "beichen",
+    "beichenapi",
+    "sub2api",
+    "provider",
+    "image-generation"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/geekMus/magpie-beichenapi.git"
+  },
+  "homepage": "https://github.com/geekMus/magpie-beichenapi",
+  "bugs": {
+    "url": "https://github.com/geekMus/magpie-beichenapi/issues"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "magpie": {
+    "name": "北辰 API",
+    "summary": {
+      "zh": "把北辰 API 接入 Magpie：余额、套餐、完整模型目录、四种协议和原生生图模型。",
+      "en": "Bring 北辰 API into Magpie: balance, plan, full model catalog, four protocols and native image-generation models."
+    },
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0idGl0bGUgZGVzYyI+CiAgPHRpdGxlIGlkPSJ0aXRsZSI+5YyX6L6wIEFQSTwvdGl0bGU+CiAgPGRlc2MgaWQ9ImRlc2MiPkEgZm91ci1wb2ludCBwb2xhciBzdGFyIGluc2lkZSBhbiBvcmJpdCwgdGhlIG1hcmsgb2YgdGhlIEJlaWNoZW4gQVBJIHJlbGF5LjwvZGVzYz4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmMiIHgxPSI3MiIgeTE9IjQ0IiB4Mj0iNDQyIiB5Mj0iNDc4IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIHN0b3AtY29sb3I9IiMyMkQzRUUiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuNTUiIHN0b3AtY29sb3I9IiM2MEE1RkEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjOEI1Q0Y2Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJiYy1nbG93IiBjeD0iMCIgY3k9IjAiIHI9IjEiIGdyYWRpZW50VHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTgwIDEwMCkgcm90YXRlKDUxKSBzY2FsZSgzNjAgMzgwKSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjM0U2OEIwIiBzdG9wLW9wYWNpdHk9Ii4zMiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzRTY4QjAiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9yYWRpYWxHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3QgeD0iMTYiIHk9IjE2IiB3aWR0aD0iNDgwIiBoZWlnaHQ9IjQ4MCIgcng9IjEyMCIgZmlsbD0iIzA4MTAxRiIvPgogIDxyZWN0IHg9IjE2IiB5PSIxNiIgd2lkdGg9IjQ4MCIgaGVpZ2h0PSI0ODAiIHJ4PSIxMjAiIGZpbGw9InVybCgjYmMtZ2xvdykiLz4KICA8cmVjdCB4PSIxNyIgeT0iMTciIHdpZHRoPSI0NzgiIGhlaWdodD0iNDc4IiByeD0iMTE5IiBmaWxsPSJub25lIiBzdHJva2U9IiNBNUJGRkYiIHN0cm9rZS1vcGFjaXR5PSIuMTYiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPGNpcmNsZSBjeD0iMjU2IiBjeT0iMjU2IiByPSIxNTIiIGZpbGw9Im5vbmUiIHN0cm9rZT0idXJsKCNiYykiIHN0cm9rZS13aWR0aD0iMTAiIG9wYWNpdHk9Ii4zOCIvPgogIDxwYXRoIGQ9Ik0yNTYgNzYgMzAwIDIxMiA0MzYgMjU2IDMwMCAzMDAgMjU2IDQzNiAyMTIgMzAwIDc2IDI1NiAyMTIgMjEyWiIgZmlsbD0idXJsKCNiYykiLz4KICA8Y2lyY2xlIGN4PSIyNTYiIGN5PSIyNTYiIHI9IjQwIiBmaWxsPSIjMDgxMDFGIiBzdHJva2U9InVybCgjYmMpIiBzdHJva2Utd2lkdGg9IjEyIi8+Cjwvc3ZnPg==",
+    "maxConcurrency": 8
+  }
+}

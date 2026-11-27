@@ -1,0 +1,293 @@
+[中文](./README.md)
+
+# magpie-beichenapi
+
+A [Magpie](https://usemagpie.ai) provider plugin for [Beichen API](https://beichenapi.com) (北辰 API), a [sub2api](https://github.com/Wei-Shaw/sub2api)-based relay that exposes OpenAI-, Anthropic- and Gemini-compatible endpoints. After installing the plugin, Magpie shows the plan, balance, usage and full model catalog of the current API key, and sends requests through one of four chat protocols selected per model or per site.
+
+The plugin has the following built-in endpoints, so sign-in never asks for a Base URL:
+
+- `https://api.beichenapi.com`: the default API gateway
+- `https://beichenapi.com`: the site alias
+
+The project uses Magpie's provider plugin interface. It has no runtime dependencies and needs no build step; Node.js >= 20 is required.
+
+> This plugin ships **no skill**. Beichen API's `gpt-image-*` image models are exposed directly through Magpie's native image-generation catalog. See [Image models and skills](#image-models-and-skills).
+
+## Features
+
+- **Plan and usage**: reads `GET /v1/usage` and shows the subscription name, expiry and daily/weekly/monthly quota windows, or the key quota and 5-hour/24-hour/7-day rate-limit windows of a `quota_limited` key.
+- **Balance**: balance-billed groups show the wallet balance, including a zero balance.
+- **Full model catalog**: reads `GET /v1/models` and keeps every valid model ID returned for the current key, with pagination. Namespaced, non-chat and unfamiliar models are listed too.
+- **Four protocols**: Chat Completions, Responses, Messages and native Gemini, selected per model or per site.
+- **Headers**: global, site and account header layers merged case-insensitively, plus protocol-specific headers for Codex and Claude.
+- **Multiple accounts and sites**: every API key is an independent account; up to eight named site providers can also be configured.
+- **Automatic icons**: discovers the provider icon from the site's `<link rel="icon">`, `apple-touch-icon` or `favicon.ico`; no manual image URL is needed.
+- **Native metrics**: preserves usage, cache and streaming events of all four protocols so Magpie can report latency, time to first response, tokens, cache hit rate, output speed and estimated cost.
+
+## Image models and skills
+
+Image models are returned by `GET /v1/models` together with the rest of the catalog. The plugin classifies them with Magpie's Images API keyword list and explicit image metadata and marks them as image-output models (`capabilities.output.image = true`). After sign-in, open **Magpie Settings → Image Generation** to see the image models available to the current key, for example:
+
+- `gpt-image-2`
+- `gpt-image-2.5`
+- `gpt-image-2.5-flare`
+- `gpt-image-2.5-sunburst`
+
+The rule uses Magpie's own Images API keyword list: a model ID containing `gpt-image`, `chatgpt-image`, `dall-e`, `imagen`, `imagine`, `qwen-image`, `wanx`, `wan2`, `seedream`, `cogview`, `flux`, `stable-diffusion`, `sdxl`, `kolors`, `hidream`, `sensenova-u1`, `hy-image` or `h3-image` is treated as an image model. `gemini-*-image` and `gpt-5-image` return images inside a chat response, so they stay in the chat catalog rather than the image-generation catalog. A `GET /v1/models` entry is also recognized when its name has no keyword but `output_modalities` contains only `image` (or `type` is `image`, `image.batch.model` or `image_generation`). Video models (names containing `video`, `t2v`, `i2v` or `sora`) never enter the image-generation catalog. Image models declare no reasoning levels, tool calls or text output, and the plugin never invents `-fast` or other synthetic model IDs.
+
+**This plugin provides no skill and requires no skill installation.** Image models are shown and invoked entirely by Magpie's native image-generation UI; the plugin only supplies the current key's catalog and image capabilities to Magpie and does not change Magpie's model selection or connection settings.
+
+## Installation
+
+Install from this repository (local directory):
+
+```sh
+git clone https://github.com/geekMus/magpie-beichenapi.git
+cd magpie-beichenapi
+magpie plugin add "$PWD"
+```
+
+If the project is already on disk, run this in the project directory:
+
+```sh
+magpie plugin add "$PWD"
+```
+
+On Windows, pass the actual path, for example `magpie plugin add "D:/path/to/magpie-beichenapi"`.
+
+Reload or restart Magpie after installation. The package is not published to npm; install it from a local clone or GitHub checkout.
+
+## Sign-in
+
+```sh
+magpie plugin login beichenapi
+```
+
+The sign-in form asks only for an **API key**. The default endpoint is built in as `https://api.beichenapi.com`; no Base URL, protocol, account name or extra headers are requested. The plugin queries the model catalog and usage with that key, and models appear in Magpie as `beichenapi/<model>`.
+
+Every API key becomes an independent account. Multiple accounts may belong to the same site or different sites, and their keys, addresses and headers never mix.
+
+### Overriding the default address
+
+To connect an account to a different Beichen API deployment, set a default address in the plugin options:
+
+```json
+{"url": "https://api.beichenapi.com"}
+```
+
+`url`, `baseURL` and `baseUrl` are equivalent, with `url` taking precedence over `baseURL`. The value is only a default for accounts that have no saved site address; it never overrides an address already stored on an account. A deployment path prefix is supported, and the address may end in `/v1` or `/v1beta`.
+
+### Named sites
+
+To expose different groups as separate providers, configure `options.sites` (at most eight entries):
+
+```json
+{
+  "sites": [
+    {
+      "id": "backup",
+      "name": "Beichen backup site",
+      "baseURL": "https://beichenapi.com",
+      "protocol": "auto"
+    }
+  ]
+}
+```
+
+Then sign in with `magpie plugin login backup`; models appear as `backup/<model>`. A site `id` accepts lower-case letters, digits, `-` and `_`, must start with a letter or digit, is at most 40 characters, must be unique and cannot use the reserved value `beichenapi`. When omitted, it is derived from the host. The site address is fixed for that provider and does not change per account.
+
+## Protocol support
+
+The plugin covers the following four chat protocols. A vendor category is not a protocol, and the same model may be offered through different protocols by different sites.
+
+| Model / vendor category | `protocol` value | Default endpoint |
+| --- | --- | --- |
+| DeepSeek, Kimi, GLM, Qwen, MiniMax, Grok and other compatible models | `chat-completions` (alias `openai-compatible`) | `/v1/chat/completions` |
+| OpenAI GPT / Codex | `responses` (alias `openai`) | `/v1/responses` |
+| Anthropic Claude | `anthropic` (alias `messages`) | `/v1/messages`, plus `/v1/messages/count_tokens` |
+| Native Google Gemini | `gemini` (alias `google`) | `/v1beta/models/{model}:generateContent` / `:streamGenerateContent` |
+
+The default `protocol: "auto"` recognizes Claude, GPT and Gemini from the model name (including prefixed names such as `anthropic/`, `openai/` and `google/`); everything else uses Chat Completions. Custom aliases may not be detected automatically, so use `modelProtocols` to specify them exactly:
+
+```json
+{
+  "protocol": "auto",
+  "modelProtocols": {
+    "my-claude-alias": "anthropic",
+    "my-gpt-alias": "responses",
+    "my-gemini-alias": "gemini",
+    "my-domestic-alias": "chat-completions"
+  }
+}
+```
+
+Custom deployment paths can be set through `apiPaths`. Values are site-relative paths without the final `messages`, `responses` or similar operation name:
+
+```json
+{
+  "apiPaths": {
+    "anthropic": "/antigravity/v1",
+    "responses": "/openai/v1",
+    "chat-completions": "/compatible/v1",
+    "gemini": "/antigravity/v1beta"
+  }
+}
+```
+
+Protocols and paths merge across global, site and account `metadata` layers; unconfigured protocols keep their default paths. Catalog and usage queries still use `/v1/models` and `/v1/usage` at the site root.
+
+## Configuration examples
+
+Normal use only needs installation and sign-in; everything below is optional and intended for advanced setups. Paste the JSON into Magpie's plugin-options editor, or use `magpie plugin options magpie-beichenapi '<JSON>'` from the command line. A complete loadable example is in [examples/options.json](./examples/options.json).
+
+### Global headers
+
+```json
+{
+  "url": "https://api.beichenapi.com",
+  "headers": {
+    "X-Client": "magpie-beichenapi",
+    "X-Request-Source": "magpie"
+  }
+}
+```
+
+Headers apply to usage, model discovery and inference requests. Omit them when not needed.
+
+### Protocol-specific headers
+
+```json
+{
+  "protocolHeaders": {
+    "codex": { "originator": "codex_cli_rs" },
+    "claude": { "anthropic-beta": "interleaved-thinking-2025-05-14" }
+  }
+}
+```
+
+`codex` aliases `responses` and `claude` aliases `anthropic`. These headers are attached only to inference requests, never to usage or model-discovery queries.
+
+### Model filters, names and overrides
+
+```json
+{
+  "modelNames": {
+    "custom-vision": "My vision model"
+  },
+  "modelOverrides": {
+    "custom-vision": {
+      "limit": { "context": 128000, "output": 8192 },
+      "capabilities": {
+        "attachment": true,
+        "toolcall": true,
+        "input": { "image": true }
+      }
+    }
+  },
+  "excludeModels": ["unused-model"]
+}
+```
+
+`modelNames` changes display names only, not the upstream model ID. `includeModels` / `excludeModels` match complete model IDs exactly and replace their layer; `modelOverrides` merges deeply but cannot change model identity, API addresses or account credentials. Overrides only apply to models the current key can already query; they never grant permissions.
+
+### Header precedence and limits
+
+Headers merge as **global `headers` < site `sites[].headers` < account `metadata.headers`**. Names are case-insensitive, later layers replace earlier values, and only names missing from the caller's request are filled. Authentication and transport headers such as `Authorization`, `X-API-Key`, `X-Goog-API-Key`, `Host`, `Content-Length`, `Connection` and `Transfer-Encoding` cannot be configured through extra headers; the plugin always uses the current account's API key. Header values must be strings without line breaks or NUL, and validation errors never echo the values.
+
+### Query cache and diagnostics
+
+```json
+{
+  "diagnostics": false,
+  "query": {
+    "timeoutMs": 15000,
+    "effortsTimeoutMs": 15000,
+    "modelsTtlMs": 60000,
+    "usageTtlMs": 5000,
+    "effortsTtlMs": 300000,
+    "maxResponseBytes": 4194304
+  }
+}
+```
+
+`timeoutMs` and `effortsTimeoutMs` accept 1–60000 milliseconds; TTL values accept 0–3600000 milliseconds; `maxResponseBytes` accepts 1 byte through 64 MiB. `diagnostics: true` emits fixed event names, protocols, timings, counts and HTTP statuses, never account names, model names, site URLs, request/response bodies or header values.
+
+## Plan, balance and usage
+
+The plugin reads `GET /v1/usage` and maps the modes Beichen API returns:
+
+| Mode | What Magpie shows |
+| --- | --- |
+| Subscription group | Plan name, expiry and configured daily/weekly/monthly quota windows |
+| `quota_limited` | Key quota, 5-hour/24-hour/7-day rate-limit windows and key expiry |
+| Balance group | Plan name and wallet balance (including zero) |
+
+- Only the current key's group is shown; purchasable plans and admin endpoints are not queried.
+- Reset times prefer the server's `daily_reset_at` / `weekly_reset_at` / `monthly_reset_at`. Without a weekly reset time the window falls back to start + 7 days; daily and monthly resets are never guessed.
+- A balance has no time window, so it is displayed as a balance and does not participate in Magpie's usage-window routing.
+- A 401 marks the account as requiring sign-in; a failed catalog query raises an error instead of falling back to another key, the host catalog or an old list.
+
+## Model catalog and multiple accounts
+
+Every sign-in adds one API key as an independent Magpie account. The plugin queries `GET /v1/models` with that key inside the account scope and keeps every valid model ID by default, including namespaced, non-chat and unfamiliar models.
+
+- Supported pagination: a plain `data` list, `has_more` / `last_id` cursors, and `next` URLs. Pagination may only reach the same account's `/v1/models`; failures or oversized responses raise an error instead of returning a truncated list.
+- Catalogs are isolated per key: models listed only for key A are sent by A, and after Magpie selects an account the request uses that account's own address, key and headers.
+- A failed refresh never falls back to the host catalog, another account's catalog or an expired list. An ordinary catalog error briefly blocks that account's existing model sends and clears after a successful refresh.
+
+## Automatic icons
+
+With a configured site address, the plugin reads the home page's `<link rel="icon">` / `apple-touch-icon` while loading configuration and falls back to `favicon.ico` under the deployment prefix and at the origin root. An account discovers its icon in the background when its model list first loads, without blocking the catalog.
+
+- Separate site providers have separate icons; the pooled `beichenapi` provider uses the first account whose models are loaded during this plugin instance, so later accounts cannot overwrite it.
+- Icons reach Magpie as `data:image/…` URIs (PNG, JPEG, GIF, WebP, ICO, SVG); no downloaded files are written into the repository or package.
+- Home-page and icon requests carry no API key, custom headers or cookies, contact only the configured origin, and never follow redirects or external CDNs.
+- Each lookup shares a three-second timeout, a 512 KiB page limit and a 1 MiB image limit. Successes cache for one hour, failures for five minutes, and a failed refresh keeps the last icon without affecting models, usage or inference.
+
+## Security boundaries
+
+- Inference requests may only go to the same origin and configured protocol paths (including deployment prefixes) of the account's site. Redirects are rejected so keys and extra headers cannot be forwarded elsewhere.
+- Site addresses reject URL usernames, passwords, query strings and fragments; use HTTPS in production.
+- Extra headers are sent literally, with no environment-variable expansion or templating. Never commit secrets or write them into shell commands that record history.
+- Header parsing, query errors and diagnostic logs never echo keys or header values.
+
+## Development and tests
+
+No dependency installation, compilation or development server is required:
+
+```sh
+npm run check       # node --check index.mjs
+npm test            # Node's built-in test runner
+npm pack --dry-run  # inspect the package contents
+```
+
+Tests need no API key, npm dependencies or Docker. They cover the four protocols, catalog pagination, header precedence and account isolation, plan/balance parsing, image-model classification and built-in endpoints, icon discovery, error and cache boundaries. Local tests are not a live Beichen API integration test.
+
+Run `npm run hooks:install` once in a clone to enable the automatic patch-version bump in `.githooks/pre-commit`. Every commit should increase `package.json`'s version; use concise Chinese commit subjects.
+
+## Publishing to GitHub (main branch)
+
+The repository is <https://github.com/geekMus/magpie-beichenapi>, and its default branch is `main`. First push:
+
+```sh
+git add -A
+git commit -m "feat: Beichen API Magpie provider"
+git branch -M main
+git remote add origin git@github.com:geekMus/magpie-beichenapi.git
+git push -u origin main
+```
+
+For the `0.1.0` release, create a tag and GitHub Release from `main`:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The package is not published to npm. GitHub users can clone the repository, or download the source and run `magpie plugin add "$PWD"` in the project directory.
+
+## License and origins
+
+This project is licensed under the MIT License; see [LICENSE](./LICENSE).
+
+It is refactored from `sub2api-magpie-plugin`, reusing that project's Magpie provider approach and parts of its implementation. Thanks to the original authors and contributors. The Beichen API version, documentation and artwork are maintained by this project's contributors. `assets/icon.svg` and `image.png` are project icon assets used for branding only.

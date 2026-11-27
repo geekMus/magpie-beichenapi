@@ -1,0 +1,21 @@
+# Changelog
+
+本项目的主要变更记录在此文件。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
+
+## 0.1.0 — 2026-11-28
+
+首个版本。
+
+### 新增
+
+- 以 `beichenapi` 为 provider id 接入北辰 API（sub2api 中转站），内置默认网关 `https://api.beichenapi.com` 与站点别名 `https://beichenapi.com`。
+- 登录只需要 API key，不询问 Base URL；支持用 `options.url`、`options.baseURL`、`options.baseUrl` 为未保存地址的账号覆盖默认地址。
+- 套餐、余额与用量展示：订阅套餐的日/周/月额度窗口、`quota_limited` key 的总额度与 5 小时/24 小时/7 天限速窗口、钱包余额。
+- 完整模型目录：读取 `GET /v1/models` 并支持分页，保留当前 key 返回的全部有效模型 ID，账号之间严格隔离。
+- 四种对话协议：`chat-completions`、`responses`、`anthropic`、`gemini`，支持自动识别、显式 `modelProtocols` 和自定义 `apiPaths`。
+- 全局、站点、账号三层请求头，支持 `protocolHeaders` 以及大小写不敏感的覆盖顺序。
+- 最多 8 个命名站点 provider；每个 API key 使用自己的地址、key 和请求头。
+- 自动发现站点图标，作为 Magpie 的 provider 图标；图标请求不携带凭据、不跟随重定向。
+- `gpt-image-2`、`gpt-image-2.5`、`gpt-image-2.5-flare`、`gpt-image-2.5-sunburst` 等图片模型按 Magpie 的 `DrawsID` / Images API 规则自动识别，显示在 Magpie 原生「图像生成」目录；本插件不提供 skill。
+- 原样保留四种协议的 usage、缓存与流式事件，交由 Magpie 原生统计耗时、首响应、token、缓存命中率、输出速度和估算费用。
+- 无运行时依赖，支持 Node.js 20+；提供 `npm run check`、`npm test`、`npm pack --dry-run`。
