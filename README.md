@@ -4,10 +4,9 @@
 
 把 [北辰 API](https://beichenapi.com) 接入 [Magpie](https://usemagpie.ai) 的 provider 插件。北辰 API 是基于 [sub2api](https://github.com/Wei-Shaw/sub2api) 的中转站，对外提供 OpenAI、Anthropic 与 Gemini 兼容接口。安装本插件后，Magpie 可以显示当前 API key 所属分组的套餐、余额、用量和完整模型目录，并按模型或站点使用四种对话协议发送请求。
 
-插件内置以下端点，登录时不需要再填写 Base URL：
+插件当前内置端点，登录时不需要再填写 Base URL：
 
-- `https://api.beichenapi.com`：默认 API 网关
-- `https://beichenapi.com`：站点别名
+- `https://api.beichenapi.com/v1`：API 网关，同时支持 `/v1/chat/completions`、`/v1/responses`、`/v1/messages` 与 `/v1beta`
 
 项目使用 Magpie 的 provider 插件接口，无运行时依赖、无需构建，需要 Node.js >= 20。
 
@@ -63,7 +62,7 @@ Windows 下可填写实际路径，例如 `magpie plugin add "D:/path/to/magpie-
 magpie plugin login beichenapi
 ```
 
-登录表单只需要输入 **API key**。默认端点已内置为 `https://api.beichenapi.com`，不会再询问 Base URL、协议、账号名或请求头。插件会自动用该 key 查询模型目录和用量，模型在 Magpie 中显示为 `beichenapi/<模型>`。
+登录表单只需要输入 **API key**。默认端点已内置为 `https://api.beichenapi.com/v1`，不会再询问 Base URL、协议、账号名或请求头。插件会自动用该 key 查询模型目录和用量，模型在 Magpie 中显示为 `beichenapi/<模型>`。
 
 每个 API key 保存为独立账号；多个账号可以属于同一站点或不同站点，各自的 key、地址和请求头互不混用。
 
@@ -87,7 +86,7 @@ magpie plugin login beichenapi
     {
       "id": "backup",
       "name": "北辰备用站",
-      "baseURL": "https://beichenapi.com",
+      "baseURL": "https://api.beichenapi.com",
       "protocol": "auto"
     }
   ]
@@ -290,4 +289,4 @@ git push origin v0.1.0
 
 本项目使用 MIT 许可，见 [LICENSE](./LICENSE)。
 
-本项目基于 `sub2api-magpie-plugin` 改造，沿用其 Magpie provider 插件思路与部分实现，感谢原作者与贡献者。北辰 API 版本的代码、文档与图标由本项目维护者继续维护。`assets/icon.svg` 和 `image.png` 为项目图标资源，仅用于品牌标识。
+本项目基于 `sub2api-magpie-plugin` 改造，沿用其 Magpie provider 插件思路与部分实现，感谢原作者与贡献者。北辰 API 版本的代码、文档与图标由本项目维护者继续维护。`image.png` 为项目图标资源，使用北辰官方 Logo，仅用于品牌标识。

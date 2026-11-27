@@ -2,6 +2,13 @@
 
 本项目的主要变更记录在此文件。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## 0.1.1 — 2026-11-28
+
+### 变更
+
+- 内置端点收敛为 `https://api.beichenapi.com/v1`（暂不内置站点别名）。
+- 插件图标更换为北辰官方 `logo.png`。
+
 ## 0.1.0 — 2026-11-28
 
 首个版本。

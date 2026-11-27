@@ -17,13 +17,13 @@ This is a dependency-free Magpie provider plugin for **Beichen API (北辰 API)*
 - `AGENTS.md`: this file.
 - `CHANGELOG.md`: release notes.
 - `examples/options.json`: advanced options example loaded by `test/protocols.test.mjs`. Keep it key-free, and every `sites[]` entry must include a valid `baseURL` because the test loads each site as `BeichenApiSiteN`.
-- `assets/icon.svg`, `image.png`: project icon assets.
+- `image.png`: project icon asset (official Beichen logo).
 - `scripts/bump-version.mjs`, `.githooks/pre-commit`: automatic patch-version bump for commits.
 
 ## Provider Contract
 
 - Provider ID: `beichenapi`; display name: `北辰 API`.
-- Built-in endpoints: `https://api.beichenapi.com` (default) and `https://beichenapi.com` (site alias).
+- Built-in endpoint: `https://api.beichenapi.com/v1` (the root is `https://api.beichenapi.com`; protocol paths are appended by `DEFAULT_PATHS`).
 - The default endpoint needs no sign-in Base URL prompt. `options.url`, `options.baseURL` or `options.baseUrl` may override the default for accounts without a saved address.
 - Four protocols: `chat-completions` (`/v1/chat/completions`), `responses` (`/v1/responses`), `anthropic` (`/v1/messages`) and `gemini` (`/v1beta`). Keep `DEFAULT_PATHS` and `PROTOCOLS` aligned with the SDK packages they name.
 - Up to eight optional `sites` entries become independent providers through `BeichenApiSite1`–`BeichenApiSite8`. Site IDs cannot equal `beichenapi`.

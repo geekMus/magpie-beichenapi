@@ -4,10 +4,9 @@
 
 A [Magpie](https://usemagpie.ai) provider plugin for [Beichen API](https://beichenapi.com) (北辰 API), a [sub2api](https://github.com/Wei-Shaw/sub2api)-based relay that exposes OpenAI-, Anthropic- and Gemini-compatible endpoints. After installing the plugin, Magpie shows the plan, balance, usage and full model catalog of the current API key, and sends requests through one of four chat protocols selected per model or per site.
 
-The plugin has the following built-in endpoints, so sign-in never asks for a Base URL:
+The plugin currently has this built-in endpoint, so sign-in never asks for a Base URL:
 
-- `https://api.beichenapi.com`: the default API gateway
-- `https://beichenapi.com`: the site alias
+- `https://api.beichenapi.com/v1`: the API gateway, serving `/v1/chat/completions`, `/v1/responses`, `/v1/messages` and `/v1beta`
 
 The project uses Magpie's provider plugin interface. It has no runtime dependencies and needs no build step; Node.js >= 20 is required.
 
@@ -63,7 +62,7 @@ Reload or restart Magpie after installation. The package is not published to npm
 magpie plugin login beichenapi
 ```
 
-The sign-in form asks only for an **API key**. The default endpoint is built in as `https://api.beichenapi.com`; no Base URL, protocol, account name or extra headers are requested. The plugin queries the model catalog and usage with that key, and models appear in Magpie as `beichenapi/<model>`.
+The sign-in form asks only for an **API key**. The default endpoint is built in as `https://api.beichenapi.com/v1`; no Base URL, protocol, account name or extra headers are requested. The plugin queries the model catalog and usage with that key, and models appear in Magpie as `beichenapi/<model>`.
 
 Every API key becomes an independent account. Multiple accounts may belong to the same site or different sites, and their keys, addresses and headers never mix.
 
@@ -87,7 +86,7 @@ To expose different groups as separate providers, configure `options.sites` (at 
     {
       "id": "backup",
       "name": "Beichen backup site",
-      "baseURL": "https://beichenapi.com",
+      "baseURL": "https://api.beichenapi.com",
       "protocol": "auto"
     }
   ]
@@ -290,4 +289,4 @@ The package is not published to npm. GitHub users can clone the repository, or d
 
 This project is licensed under the MIT License; see [LICENSE](./LICENSE).
 
-It is refactored from `sub2api-magpie-plugin`, reusing that project's Magpie provider approach and parts of its implementation. Thanks to the original authors and contributors. The Beichen API version, documentation and artwork are maintained by this project's contributors. `assets/icon.svg` and `image.png` are project icon assets used for branding only.
+It is refactored from `sub2api-magpie-plugin`, reusing that project's Magpie provider approach and parts of its implementation. Thanks to the original authors and contributors. The Beichen API version, documentation and artwork are maintained by this project's contributors. `image.png` is the project icon asset, using the official Beichen logo for branding only.

@@ -5,9 +5,8 @@
 // day/week/month, key quota and rate limits, or wallet balance).
 //
 // Only sub2api's public endpoints are asked (/v1/models,
-// /backend-api/codex/models, /v1/usage). Built-in endpoints:
-//   - https://api.beichenapi.com  (API gateway, default)
-//   - https://beichenapi.com      (site alias)
+// /backend-api/codex/models, /v1/usage). The built-in endpoint is:
+//   - https://api.beichenapi.com  (API gateway; /v1 is appended per protocol)
 // Advanced setups may still use options.sites to expose named site providers.
 //
 // Image-generation models returned by /v1/models (for example gpt-image-2,
@@ -22,7 +21,7 @@ import { createHash } from "node:crypto"
 
 const ID = "beichenapi"
 const PROVIDER_NAME = "北辰 API"
-const BUILTIN_BASES = ["https://api.beichenapi.com", "https://beichenapi.com"]
+const BUILTIN_BASES = ["https://api.beichenapi.com"]
 const DEFAULT_BASE_URL = BUILTIN_BASES[0]
 const SLOTS = 8
 const CHAT = "@ai-sdk/openai-compatible"

@@ -20,7 +20,7 @@ test("sign-in without a saved address uses the default 北辰 API gateway", asyn
   assert.equal(loader.baseURL, DEFAULT_BASE_URL + "/v1")
 })
 
-test("a saved beichenapi.com address is used as the account's site", async (t) => {
+test("a saved custom site address is used as the account's site", async (t) => {
   quietFetch(t)
   const plugin = await plugins.BeichenApiPlugin()
   const loader = await plugin.auth.loader(async () => ({
