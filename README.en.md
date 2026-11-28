@@ -35,6 +35,17 @@ Image models are returned by `GET /v1/models` together with the rest of the cata
 
 The rule uses Magpie's own Images API keyword list: a model ID containing `gpt-image`, `chatgpt-image`, `dall-e`, `imagen`, `imagine`, `qwen-image`, `wanx`, `wan2`, `seedream`, `cogview`, `flux`, `stable-diffusion`, `sdxl`, `kolors`, `hidream`, `sensenova-u1`, `hy-image` or `h3-image` is treated as an image model. `gemini-*-image` and `gpt-5-image` return images inside a chat response, so they stay in the chat catalog rather than the image-generation catalog. A `GET /v1/models` entry is also recognized when its name has no keyword but `output_modalities` contains only `image` (or `type` is `image`, `image.batch.model` or `image_generation`). Video models (names containing `video`, `t2v`, `i2v` or `sora`) never enter the image-generation catalog. Image models declare no reasoning levels, tool calls or text output, and the plugin never invents `-fast` or other synthetic model IDs.
 
+### Why image models also appear in the model list
+
+Magpie's model list (the provider catalog) and its image-model list are **two views of the same catalog**, not two independent switches:
+
+- Every model a plugin returns enters the catalog (`pluginCatalog` in `internal/provider/plugins.go`). The only filter drops models whose outputs say none of text, image or video. Image models declare `outputs: ["image"]`, so they always enter the catalog.
+- The image-model list is derived from that same catalog by `Drawers()` (`internal/gateway/draw.go`), which applies the `DrawsID` / `ImagesAPI` rules.
+
+The plugin therefore cannot make an image model appear only under image models: removing it from the catalog also removes it from `Drawers()`, which breaks image generation. Magpie's built-in subscriptions (such as `minimax-code/MiniMax-Image`) and community plugins (`sensenova` deliberately adds image-only models to the catalog) behave the same way; this is Magpie's current design trade-off.
+
+**Recommended**: untick the image models in the model list and switch the view to "Only picked". Unticking only removes them from the agents' chat model list (`Exposed()` filters by picks) and **does not affect image generation**, because `Drawers()` reads the full catalog rather than the picks.
+
 **This plugin provides no skill and requires no skill installation.** Image models are shown and invoked entirely by Magpie's native image-generation UI; the plugin only supplies the current key's catalog and image capabilities to Magpie and does not change Magpie's model selection or connection settings.
 
 ## Installation

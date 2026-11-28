@@ -35,6 +35,17 @@
 
 识别规则采用 Magpie 同款 Images API 关键词表：模型 ID 含 `gpt-image`、`chatgpt-image`、`dall-e`、`imagen`、`imagine`、`qwen-image`、`wanx`、`wan2`、`seedream`、`cogview`、`flux`、`stable-diffusion`、`sdxl`、`kolors`、`hidream`、`sensenova-u1`、`hy-image`、`h3-image` 时按图像模型处理；`gemini-*-image` 和 `gpt-5-image` 在对话响应中返回图片，不进入图像生成目录。`GET /v1/models` 条目即使名称不含关键词，只要 `output_modalities` 只有 `image`（或 `type` 为 `image`、`image.batch.model`、`image_generation`）也会被识别。视频模型（名称含 `video`、`t2v`、`i2v` 或 `sora`）不会进入图像生成目录。图像模型不声明思考等级、工具调用或文本输出能力，也不会生成 `-fast` 等合成模型 ID。
 
+### 为什么图像模型同时出现在「模型」列表里
+
+Magpie 的「模型」（供应商列表）和「图像模型」是**同一份模型目录的两个视图**，不是两个独立的开关：
+
+- 插件返回的每个模型都进入目录（`internal/provider/plugins.go` 的 `pluginCatalog`），过滤条件只排除「输出里既没有 text 也没有 image 也没有 video」的模型。图像模型的 `outputs` 含 `image`，因此必然进目录。
+- 「图像模型」列表由 `Drawers()`（`internal/gateway/draw.go`）从同一份目录里按 `DrawsID` / `ImagesAPI` 规则筛出来。
+
+所以插件无法让图像模型「只在图像模型里出现」：一旦从目录里移除，`Drawers()` 也就找不到它，生图功能随之失效。Magpie 内置订阅（如 `minimax-code/MiniMax-Image`）和社区插件（`sensenova` 主动把 image-only 模型加入目录）都是同样的表现，这是 Magpie 当前的设计取舍。
+
+**推荐做法**：在模型列表里取消勾选图像模型，并把视图切到「仅所选」。取消勾选只会把模型从 Agent 的对话模型列表里移除（`Exposed()` 按勾选过滤），**不影响图像生成**——`Drawers()` 读取的是完整目录而非勾选结果。
+
 **本插件不提供 skill，也不需要安装任何 skill。** 图像模型完全由 Magpie 的原生图像生成入口展示和调用；插件只负责把当前 key 的模型目录和图像能力交给 Magpie，不修改 Magpie 的模型选择或连接配置。
 
 ## 安装

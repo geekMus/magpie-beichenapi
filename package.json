@@ -1,6 +1,6 @@
 {
   "name": "magpie-beichenapi",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Magpie provider for 北辰 API: subscriptions, balance, model catalog, four API protocols and native image generation",
   "type": "module",
   "main": "./index.mjs",

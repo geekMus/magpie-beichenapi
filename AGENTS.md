@@ -46,6 +46,7 @@ Image-model classification follows Magpie's Images API keyword list plus explici
 - Video models (IDs containing `video`, `t2v`, `i2v` or `sora`) are never image models. Image models must expose exactly one output modality: `output.text = false` and `output.image = true`, with reasoning, tool calls and temperature disabled and variants cleared. They may accept an input image for edits.
 - Do not synthesize image model IDs (for example `*-fast` variants) and do not ship a skill. Beichen API serves `gpt-image-*` through the OpenAI Images API; Magpie's native image-generation UI consumes the catalog entries.
 - Update the classification only together with tests when Magpie's host-side rules change.
+- Image models inevitably appear in BOTH the provider catalog and Magpie's image-model list. This is Magpie's design: `pluginCatalog` keeps anything whose outputs include text/image/video, and `Drawers()` derives the image list from that same catalog. Never try to hide image models from the catalog to clean up the chat list — that also removes them from `Drawers()` and breaks image generation. Documented for users in both READMEs.
 
 ## Per-account model routing
 
