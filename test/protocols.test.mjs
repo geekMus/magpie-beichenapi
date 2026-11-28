@@ -139,7 +139,8 @@ test("custom protocol base paths route all APIs without moving management querie
     assert.equal(calls.at(-1).input, BASE + target)
   }
   await plugin.auth.usage(async () => auth)
-  assert.equal(calls.at(-1).input, BASE + "/v1/usage")
+  assert.equal(calls.at(-2).input, BASE + "/v1/usage")
+  assert.equal(calls.at(-1).input, BASE + "/v1/sub2api/billing?include=group")
   // Already resolved model URLs are accepted and never gain duplicate prefixes.
   await loader.fetch(BASE + "/antigravity/v1/messages")
   assert.equal(calls.at(-1).input, BASE + "/antigravity/v1/messages")
@@ -238,7 +239,7 @@ test("advanced headers work with only baseUrl configured and add no login prompt
   const models = await plugin.provider.models({ models: {} }, { auth })
   assert.equal(models["deepseek-chat"].api.url, baseUrl + "/v1")
   await loader.fetch(baseUrl + "/v1/chat/completions", { method: "POST", body: "{}" })
-  assert.equal(calls.length, 3)
+  assert.equal(calls.length, 4)
   for (const { init } of calls) {
     const headers = new Headers(init.headers)
     assert.equal(headers.get("user-agent"), "my-client")

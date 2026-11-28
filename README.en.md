@@ -15,7 +15,7 @@ The project uses Magpie's provider plugin interface. It has no runtime dependenc
 ## Features
 
 - **Plan and usage**: reads `GET /v1/usage` and shows the subscription name, expiry and daily/weekly/monthly quota windows, or the key quota and 5-hour/24-hour/7-day rate-limit windows of a `quota_limited` key.
-- **Balance**: balance-billed groups show the wallet balance, including a zero balance.
+- **Balance**: balance-billed groups show the wallet balance, including a zero balance; the plan tag shows the bound group's display name (queried through `GET /v1/sub2api/billing?include=group`, falling back to the plain wallet tag when unavailable).
 - **Full model catalog**: reads `GET /v1/models` and keeps every valid model ID returned for the current key, with pagination. Namespaced, non-chat and unfamiliar models are listed too.
 - **Four protocols**: Chat Completions, Responses, Messages and native Gemini, selected per model or per site.
 - **Headers**: global, site and account header layers merged case-insensitively, plus protocol-specific headers for Codex and Claude.

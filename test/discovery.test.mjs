@@ -129,7 +129,7 @@ test("invalid model and query settings fail explicitly without exposing their va
 test("concurrent model and usage queries coalesce, cache briefly and expire independently", async (t) => {
   let now = 1000
   t.mock.method(Date, "now", () => now)
-  const calls = mockAPI(t, ({ url }) => Response.json(url.endsWith("usage") ? { balance: 5 } : catalog("a")))
+  const calls = mockAPI(t, ({ url }) => Response.json(url.endsWith("usage") ? { planName: "Plan", subscription: { daily_usage_usd: 1, daily_limit_usd: 10 } } : catalog("a")))
   const plugin = await BeichenApiPlugin()
   const getModels = () => plugin.provider.models(previous, { auth: account() })
   const getUsage = () => plugin.auth.usage(async () => account())

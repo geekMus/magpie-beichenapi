@@ -20,13 +20,14 @@ const auth = (metadata = {}, key = "sk-test-only-1234") => ({
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status })
 const modelList = { data: [{ id: "claude-test" }, { id: "gpt-test" }, { id: "other-test" }] }
 
-function mockAPI(t, usage = { balance: 12.34 }) {
+function mockAPI(t, usage = { balance: 12.34 }, billing) {
   const calls = []
   t.mock.method(globalThis, "fetch", async (input, init) => {
     if (init?.credentials === "omit") return new Response(null, { status: 404 })
     calls.push({ url: String(input), ...init })
     const path = new URL(input).pathname
     if (path.endsWith("/usage")) return json(usage)
+    if (path.endsWith("/sub2api/billing")) return billing ? json(billing) : json({}, 404)
     if (path.endsWith("/backend-api/codex/models")) return json({
       models: [{ slug: "gpt-test", supported_reasoning_levels: [{ effort: "low" }, { effort: "high" }] }],
     })
@@ -167,7 +168,7 @@ test("headers reach usage, model list and reasoning manifest with account preced
   assert.equal(models["other-test"].api.npm, "@ai-sdk/openai-compatible")
   assert.equal(models["gpt-test"].providerID, "work")
   assert.deepEqual(Object.keys(models["gpt-test"].variants), ["low", "high"])
-  assert.equal(calls.length, 3)
+  assert.equal(calls.length, 4)
   for (const call of calls) {
     const headers = new Headers(call.headers)
     assert.equal(headers.get("x-override"), "account")
@@ -184,6 +185,31 @@ test("headers reach usage, model list and reasoning manifest with account preced
   assert.equal(cfg.provider.work.name, "User choice")
 })
 
+test("wallet-balance accounts show the bound group's display name as their plan tag", async (t) => {
+  const calls = mockAPI(t, { balance: 12.34 }, { group_name: " 标准组 ", group_description: "daily reset" })
+  const plugin = await plugins.BeichenApiPlugin()
+  const usage = await plugin.auth.usage(async () => auth())
+  assert.equal(usage.balance, "$12.34")
+  assert.equal(usage.plan, "标准组")
+  assert.ok(calls.some((c) => new URL(c.url).pathname.endsWith("/sub2api/billing")))
+})
+
+test("a failed billing lookup keeps the usage response untouched", async (t) => {
+  mockAPI(t, { balance: 0 })
+  const plugin = await plugins.BeichenApiPlugin()
+  const usage = await plugin.auth.usage(async () => auth())
+  assert.equal(usage.balance, "$0.00")
+  assert.equal(usage.plan, undefined)
+})
+
+test("subscription accounts keep planName and never ask the billing endpoint", async (t) => {
+  const calls = mockAPI(t, { planName: "标准组", subscription: { daily_usage_usd: 1, daily_limit_usd: 10 } })
+  const plugin = await plugins.BeichenApiPlugin()
+  const usage = await plugin.auth.usage(async () => auth())
+  assert.equal(usage.plan, "标准组")
+  assert.equal(calls.some((c) => new URL(c.url).pathname.endsWith("/sub2api/billing")), false)
+})
+
 test("site providers are optional, keep fixed URLs and have isolated headers", async (t) => {
   const calls = mockAPI(t)
   assert.deepEqual(await plugins.BeichenApiSite1({}, {}), {})
@@ -191,13 +217,14 @@ test("site providers are optional, keep fixed URLs and have isolated headers", a
     { id: "first", url: BASE, headers: { "X-Site": "first" } },
     { id: "second", url: "https://second.example.com/prefix", headers: { "X-Site": "second" } },
   ] }
+  const usageCalls = () => calls.filter((c) => c.url.endsWith("/v1/usage"))
   for (const [i, name] of ["BeichenApiSite1", "BeichenApiSite2"].entries()) {
     const plugin = await plugins[name]({}, options)
     assert.deepEqual(plugin.auth.methods[0].prompts, [])
     const account = auth({}, `sk-site-${i}`)
     await plugin.auth.usage(async () => account)
-    assert.equal(calls[i].url, options.sites[i].url + "/v1/usage")
-    assert.equal(new Headers(calls[i].headers).get("x-site"), options.sites[i].id)
+    assert.equal(usageCalls()[i].url, options.sites[i].url + "/v1/usage")
+    assert.equal(new Headers(usageCalls()[i].headers).get("x-site"), options.sites[i].id)
   }
 })
 
@@ -1229,7 +1256,7 @@ test("protocol user agents do not affect management or unrecognized endpoints", 
   const account = auth()
   await plugin.auth.usage(async () => account)
   await plugin.provider.models({ models: {} }, { auth: account })
-  assert.equal(calls.length, 3)
+  assert.equal(calls.length, 4)
   for (const call of calls) assert.equal(new Headers(call.headers).has("user-agent"), false)
   const loader = await plugin.auth.loader(async () => account)
   await loader.fetch(BASE + "/v1/models", { headers: { "User-Agent": "caller" } })
@@ -1458,6 +1485,8 @@ test("real HTTP sends headers, preserves streaming, cancellation and refuses red
       res.writeHead(302, { location: "/v1/target" }).end()
     } else if (req.url === "/v1/usage") {
       res.writeHead(200, { "content-type": "application/json" }).end('{"balance":9.99}')
+    } else if (req.url.startsWith("/v1/sub2api/billing")) {
+      res.writeHead(200, { "content-type": "application/json" }).end("{}")
     } else {
       res.writeHead(200, { "content-type": "text/event-stream" })
       res.write('data: {"ok":true}\n\n')
@@ -1482,8 +1511,8 @@ test("real HTTP sends headers, preserves streaming, cancellation and refuses red
   const response = await loader.fetch(request)
   assert.match(response.headers.get("content-type"), /text\/event-stream/)
   assert.equal(await response.text(), 'data: {"ok":true}\n\ndata: [DONE]\n\n')
-  assert.equal(calls[1].body, '{"stream":true}')
-  assert.equal(calls[1].headers["x-trace"], "real")
+  assert.equal(calls[2].body, '{"stream":true}')
+  assert.equal(calls[2].headers["x-trace"], "real")
   for (const call of calls) {
     assert.equal(call.headers.authorization, `Bearer ${account.key}`)
     assert.equal(call.headers["x-client"], "real-http")
