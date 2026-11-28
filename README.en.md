@@ -20,6 +20,7 @@ The project uses Magpie's provider plugin interface. It has no runtime dependenc
 - **Four protocols**: Chat Completions, Responses, Messages and native Gemini, selected per model or per site.
 - **Headers**: global, site and account header layers merged case-insensitively, plus protocol-specific headers for Codex and Claude.
 - **Multiple accounts and sites**: every API key is an independent account; up to eight named site providers can also be configured.
+- **No concurrency cap from the plugin**: the plugin declares no `maxConcurrency`; the account's own concurrency quota on 北辰 API applies. Set a limit in Magpie's provider settings if you want one locally.
 - **Automatic icons**: discovers the provider icon from the site's `<link rel="icon">`, `apple-touch-icon` or `favicon.ico`; no manual image URL is needed.
 - **Native metrics**: preserves usage, cache and streaming events of all four protocols so Magpie can report latency, time to first response, tokens, cache hit rate, output speed and estimated cost.
 

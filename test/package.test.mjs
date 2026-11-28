@@ -7,6 +7,13 @@ import test from "node:test"
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..")
 const PACKAGE = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"))
 
+test("the plugin declares no local concurrency cap", () => {
+  // maxConcurrency is Magpie's own local cap per account; 北辰 API enforces the
+  // account's own quota, so the plugin leaves it unset for the user to choose.
+  assert.equal(PACKAGE.magpie.maxConcurrency, undefined)
+  assert.equal(PACKAGE.magpie.maxAccounts, undefined)
+})
+
 test("package metadata exposes the bundled 北辰 API icon", () => {
   assert.equal(PACKAGE.author, undefined)
   assert.match(PACKAGE.magpie.icon, /^(?:https:\/\/|data:image\/)/i)

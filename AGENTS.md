@@ -32,6 +32,8 @@ This is a dependency-free Magpie provider plugin for **Beichen API (北辰 API)*
 
 Match the existing `.mjs` files: two-space indentation, double-quoted strings, and no statement-ending semicolons. Use `camelCase` for helpers and variables, uppercase constants, and the established `BeichenApiPlugin` / `BeichenApiSiteN` export names. Prefer native Node and Web APIs over dependencies. No formatter or linter is configured.
 
+**Do not declare `maxConcurrency`.** Magpie treats it as a local cap on simultaneous requests per account (auth hook, else `package.json` `magpie.maxConcurrency`). 北辰 API enforces the account's own quota, so the plugin leaves it unset and lets users set it in Magpie if they want a local limit.
+
 **Export only plugin functions.** Magpie treats every exported function as a provider plugin. Keep helpers private and preserve the pooled provider plus the eight optional site exports; do not add utility exports.
 
 ## Image Model Rules

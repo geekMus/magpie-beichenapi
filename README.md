@@ -20,6 +20,7 @@
 - **四种协议**：按模型或站点自动选择 Chat Completions、Responses、Messages、Gemini 原生协议。
 - **请求头**：支持全局、站点、账号三层请求头，大小写不敏感合并；可分别给 Codex 和 Claude 配置协议专用请求头。
 - **多账号与多站点**：每个 API key 独立账号；可选配置最多 8 个命名站点 provider。
+- **并发不设上限**：插件不声明 `maxConcurrency`，由北辰 API 账号自身的并发额度（兑换页显示的「并发数」）决定；如需在本地限制，在 Magpie 的供应商设置里填写。
 - **自动图标**：从站点首页的 `<link rel="icon">`、`apple-touch-icon` 或 `favicon.ico` 自动发现 provider 图标，无需手动配置图片地址。
 - **原生指标**：原样保留四种协议的 usage、缓存与流式事件，由 Magpie 统计耗时、首响应、token、缓存命中率、输出速度和估算费用。
 
