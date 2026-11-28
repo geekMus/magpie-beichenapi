@@ -53,7 +53,10 @@ const CHANNEL_INPUT = {
 // that do see. Proven against the station: deepseek-v4 reads a 1024px image
 // and answers about it (checked 2026-11-28), where deepseek-v3 and r1 do not.
 const MODEL_INPUT = [
+  // proven live 2026-11-28: each answered "红色" about a 1024px image
   [/^deepseek-v(?:4|5)/, ["image"]],
+  [/^glm-5/, ["image"]],
+  [/^kimi-k3/, ["image"]],
 ]
 
 // KIND_WORDS are what a channel or a group names itself: a channel called

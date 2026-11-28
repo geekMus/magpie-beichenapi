@@ -2,6 +2,13 @@
 
 本项目的主要变更记录在此文件。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## 0.5.2 — 2026-11-28
+
+### 修复
+
+- `glm-5.3` / `glm-5.3-flash` / `kimi-k3` / `kimi-k3.1-pro` 现在声明图片输入：实测 `glm-5.3-flash` 与 `kimi-k3.1-pro` 各自对一张 1024px 图片正确答出「红色」，同族完整版按同一能力记录（`MODEL_INPUT` 增加 `^glm-5`、`^kimi-k3`）。
+- `minimax-m3.1-flash` 仍未验证，继续不声明。
+
 ## 0.5.1 — 2026-11-28
 
 ### 修复

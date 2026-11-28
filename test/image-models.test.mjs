@@ -131,7 +131,7 @@ test("the relay's own catalogue classifies as its channels page lists it", async
     "gemini-4-argon", "gemini-4-neon",
     "gpt-6-astra", "gpt-6.2-sol", "GTA6",
     "grok-4.3", "grok-4.7",
-    "deepseek-v4-pro", "deepseek-v4.1-flash", "glm-5.3", "kimi-k3", "minimax-m3.1-flash",
+    "deepseek-v4-pro", "deepseek-v4.1-flash", "glm-5.3", "glm-5.3-flash", "kimi-k3", "kimi-k3.1-pro", "minimax-m3.1-flash",
     "grok-imagine-image-2.0", "grok-imagine-video-1.5-preview",
     "gpt-image-2.6-flare", "gpt-image-2",
   ]
@@ -141,18 +141,15 @@ test("the relay's own catalogue classifies as its channels page lists it", async
     assert.equal(found[id].capabilities.input.image, true, id)
     assert.equal(found[id].capabilities.output.text, true, id)
   }
-  // chat models that don't read images: the domestic text families, and the
-  // ones whose ability nobody has proven yet
-  for (const id of ["glm-5.3", "kimi-k3", "minimax-m3.1-flash"]) {
-    assert.equal(found[id].capabilities.input.image, false, id)
-    assert.equal(found[id].capabilities.output.text, true, id)
-  }
-  // deepseek-v4 does read a 1024px image (checked live 2026-11-28), and the
-  // station's catalogue says so through MODEL_INPUT
-  for (const id of ["deepseek-v4-pro", "deepseek-v4.1-flash"]) {
+  // the ones who read a 1024px image live (2026-11-28), recorded through
+  // MODEL_INPUT: they chat and see, and never make pictures
+  for (const id of ["deepseek-v4-pro", "deepseek-v4.1-flash", "glm-5.3", "glm-5.3-flash", "kimi-k3", "kimi-k3.1-pro"]) {
     assert.equal(found[id].capabilities.input.image, true, id)
     assert.equal(found[id].capabilities.output.text, true, id)
+    assert.equal(found[id].capabilities.output.image, false, id)
   }
+  // minimax-m3.1-flash has never been proven to read images: it says nothing
+  assert.equal(found["minimax-m3.1-flash"].capabilities.input.image, false)
   // Gemini reads PDFs and audio too; Claude only PDFs
   assert.equal(found["gemini-4-argon"].capabilities.input.pdf, true)
   assert.equal(found["gemini-4-argon"].capabilities.input.audio, true)
