@@ -527,6 +527,27 @@ function imagesAPIModelId(id) {
   return IMAGES_API_KEYWORDS.some((keyword) => s.includes(keyword))
 }
 
+// videoAPIModel is whether a relay's model makes videos, by Magpie's own
+// rules: FilmsID (sora) and namesVideo (the words video, t2v, i2v). A
+// model that says so is declared with output.video, and magpie then keeps
+// it for its videos API (POST /videos, GET /videos/<id>) and never offers
+// it as a model to talk to — the same arrangement image models get.
+// Unlike images there is no vendor-metadata check to make: a relay lists
+// ids alone, and magpie's rules are the whole classification.
+function videoAPIModel(m) {
+  if (!m || typeof m !== "object") return false
+  const id = typeof m.id === "string" ? m.id : ""
+  if (!id) return false
+  const s = id.toLowerCase().split("/").at(-1)
+  if (CHAT_IMAGE_RE.test(s)) return false
+  if (videoModelId(s)) return true
+  const outputs = Array.isArray(m.output_modalities) ? m.output_modalities : []
+  if (outputs.includes("video") && !outputs.includes("text")) return true
+  const type = String(m.type ?? m.object ?? "").toLowerCase()
+  if (type === "video" || type === "video_generation") return true
+  return m.capabilities?.output?.video === true && m.capabilities?.output?.text !== true
+}
+
 function imageAPIModel(m) {
   if (!m || typeof m !== "object") return false
   if (videoModelId(m.id)) return false
@@ -1290,7 +1311,9 @@ function runtimeModel(m, url, providerID, told, was, npm, override = {}, image =
   // Image-generation models are not chat models: no reasoning levels, no
   // tool calls, image output. They may still accept an input image for edits.
   const draws = image === true || imageAPIModel(m)
-  const imageInput = draws || inputHasImage(m) || m.image === true
+  const films = !draws && videoAPIModel(m)
+  const media = draws || films
+  const imageInput = draws || films || inputHasImage(m) || m.image === true
   const defaults = {
     id: m.id,
     providerID,
@@ -1301,18 +1324,18 @@ function runtimeModel(m, url, providerID, told, was, npm, override = {}, image =
     options: {},
     limit: { context: 0, output: 0 },
     capabilities: {
-      temperature: !draws,
-      reasoning: draws ? false : reasoning,
+      temperature: !media,
+      reasoning: media ? false : reasoning,
       attachment: imageInput,
-      toolcall: !draws,
+      toolcall: !media,
       // Every modality flag is explicit: Magpie treats a missing image flag
       // as "vendor did not say" and may fall back to models.dev voting.
       input: { text: true, image: imageInput, audio: false, video: false, pdf: false },
-      output: { text: !draws, image: draws, audio: false, video: false, pdf: false },
+      output: { text: !media, image: draws, audio: false, video: films, pdf: false },
       interleaved: false,
     },
     release_date: "",
-    variants: draws ? {} : (told?.length ? variantsOf(told) : (kept ?? (reasoning ? variantsOf(LEVELS) : {}))),
+    variants: media ? {} : (told?.length ? variantsOf(told) : (kept ?? (reasoning ? variantsOf(LEVELS) : {}))),
   }
   const out = mergeModel(defaults, was, override)
   // Account ownership and transport are never inherited from another source.
@@ -1332,6 +1355,16 @@ function runtimeModel(m, url, providerID, told, was, npm, override = {}, image =
     out.capabilities.attachment = true
     out.capabilities.input.image = true
     out.capabilities.output = { text: false, image: true, audio: false, video: false, pdf: false }
+  } else if (films) {
+    // A video model's identity is the same: magpie keeps it for the videos
+    // API alone (POST /videos then GET /videos/<id>), never to talk to.
+    // Video prompts may name a first frame, so an input image is kept.
+    out.variants = {}
+    out.capabilities.reasoning = false
+    out.capabilities.toolcall = false
+    out.capabilities.temperature = false
+    out.capabilities.attachment = true
+    out.capabilities.output = { text: false, image: false, audio: false, video: true, pdf: false }
   } else {
     if (told?.length && override.variants === undefined) out.variants = variantsOf(told)
     if (override.variants !== undefined) out.variants = mergeModel(override.variants)

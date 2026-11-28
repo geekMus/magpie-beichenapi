@@ -2,6 +2,12 @@
 
 本项目的主要变更记录在此文件。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## 0.2.0 — 2026-11-28
+
+### 新增
+
+- 视频模型自动归类：按 Magpie 官方规则（`FilmsID` 的 sora、`namesVideo` 的 video/t2v/i2v 单词，以及中转站若返回的 `output_modalities: ["video"]` / `type: video`）识别视频模型，声明 `capabilities.output.video`。Magpie 随即把它们从对话模型列表移出，列入供应商编辑器的「视频模型」，请求走 OpenAI 形状的 `POST /videos` 与 `GET /videos/<id>`，与本插件的生图归类同构。插件不维护任何模型白名单，规则与宿主保持对齐。
+
 ## 0.1.11 — 2026-11-28
 
 ### 变更

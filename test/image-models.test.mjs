@@ -101,18 +101,41 @@ test("capabilities that declare both text and image output stay chat models", as
   assert.equal(model.capabilities.output.image, false)
 })
 
-test("video models never enter the image-generation catalog", async (t) => {
+test("video models are video models: never image models, never chat models", async (t) => {
   const entries = [
     { id: "wan2.5-i2v" },
     { id: "wanx2.1-t2v" },
     { id: "grok-imagine-video" },
     { id: "sora-2" },
+    { id: "grok-imagine-video-1.5-preview" },
   ]
   const found = await discover(t, entries)
   for (const { id } of entries) {
     const model = found[id]
     assert.ok(model, id)
+    // Magpie reads output.video and keeps the model for its videos API alone,
+    // out of the agents' chat lists and out of the image-generation catalog.
+    assert.equal(model.capabilities.output.video, true, id)
     assert.equal(model.capabilities.output.image, false, id)
-    assert.equal(model.capabilities.output.text, true, id)
+    assert.equal(model.capabilities.output.text, false, id)
+    assert.equal(model.capabilities.toolcall, false, id)
+    assert.equal(model.capabilities.reasoning, false, id)
+    assert.deepEqual(model.variants, {}, id)
   }
+})
+
+test("a relay's own video metadata classifies a model its id doesn't name", async (t) => {
+  const entries = [
+    { id: "relay-veo-x", output_modalities: ["video"] },
+    { id: "relay-film-y", type: "video" },
+    { id: "relay-clip-z", capabilities: { output: { video: true, text: false } } },
+    { id: "relay-clip-mixed", output_modalities: ["video", "text"] },
+  ]
+  const found = await discover(t, entries)
+  assert.equal(found["relay-veo-x"].capabilities.output.video, true)
+  assert.equal(found["relay-film-y"].capabilities.output.video, true)
+  assert.equal(found["relay-clip-z"].capabilities.output.video, true)
+  // a model that also answers in text is a chat model: video is not its alone
+  assert.equal(found["relay-clip-mixed"].capabilities.output.video, false)
+  assert.equal(found["relay-clip-mixed"].capabilities.output.text, true)
 })

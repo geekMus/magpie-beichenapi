@@ -24,6 +24,12 @@
 - **自动图标**：从站点首页的 `<link rel="icon">`、`apple-touch-icon` 或 `favicon.ico` 自动发现 provider 图标，无需手动配置图片地址。
 - **原生指标**：原样保留四种协议的 usage、缓存与流式事件，由 Magpie 统计耗时、首响应、token、缓存命中率、输出速度和估算费用。
 
+## 视频模型
+
+中转站目录里名字带 `sora` 或独立单词 `video`、`t2v`、`i2v` 的模型（如 `grok-imagine-video-1.5-preview`），以及中转站自己声明了视频输出的模型（`output_modalities` 含 `video`、`type: video`），会被插件标记为视频模型（`capabilities.output.video`）。Magpie 据此把它们从 Agent 的对话模型列表移出，列入供应商编辑器的「视频模型」，请求走 OpenAI 形状的 `POST /videos` 与 `GET /videos/<id>`，由 Magpie 原生「视频生成」入口调用。
+
+归类规则完全沿用 Magpie 自身的 `FilmsID`（sora）与 `namesVideo`（video/t2v/i2v 单词），插件不维护任何模型白名单；中转站换了上游或新增视频模型时无需改插件。名字里同时带 `video` 与 `image` 的模型按视频处理，不会被误列入生图目录。
+
 ## 图片模型与 skill
 
 北辰 API 的图片模型随 `GET /v1/models` 返回。插件按 Magpie 的 Images API 关键词表和显式图片元数据识别它们，把模型标记为图像输出（`capabilities.output.image = true`）。登录后打开 **Magpie 设置 → 图像生成**，即可看到当前 key 可用的图片模型，例如：

@@ -24,6 +24,12 @@ The project uses Magpie's provider plugin interface. It has no runtime dependenc
 - **Automatic icons**: discovers the provider icon from the site's `<link rel="icon">`, `apple-touch-icon` or `favicon.ico`; no manual image URL is needed.
 - **Native metrics**: preserves usage, cache and streaming events of all four protocols so Magpie can report latency, time to first response, tokens, cache hit rate, output speed and estimated cost.
 
+## Video models
+
+Models whose ids carry `sora` or the standalone words `video`, `t2v` or `i2v` (such as `grok-imagine-video-1.5-preview`), and models the relay itself declares as video (`output_modalities` containing `video`, or `type: video`), are marked as video models (`capabilities.output.video`). Magpie then keeps them out of the agents' chat lists, lists them under the provider editor's "Video models", and asks them at the OpenAI-shaped `POST /videos` and `GET /videos/<id>` from its native video-generation entry.
+
+The rules are Magpie's own `FilmsID` (sora) and `namesVideo` (the words video/t2v/i2v); the plugin keeps no model allowlist, so a relay's new upstream or new video model needs no plugin change. A model naming both `video` and `image` is a video model and never lands in the image catalog.
+
 ## Image models and skills
 
 Image models are returned by `GET /v1/models` together with the rest of the catalog. The plugin classifies them with Magpie's Images API keyword list and explicit image metadata and marks them as image-output models (`capabilities.output.image = true`). After sign-in, open **Magpie Settings → Image Generation** to see the image models available to the current key, for example:
