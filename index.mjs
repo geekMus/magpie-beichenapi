@@ -1,10 +1,10 @@
 // magpie-beichenapi: 北辰 API (https://beichenapi.com) as a Magpie provider.
-// 北辰 API is a sub2api-based relay with built-in endpoints. Sign in with an
-// API key; the models the key's group serves are spoken to on the relay's own
-// endpoints, and auth.usage tells Magpie what the key has left (subscription
-// day/week/month, key quota and rate limits, or wallet balance).
+// Sign in with an API key; the models the key's group serves are spoken to on
+// the relay's own endpoints, and auth.usage tells Magpie what the key has
+// left (subscription day/week/month, key quota and rate limits, or wallet
+// balance).
 //
-// Only sub2api's public endpoints are asked (/v1/models,
+// Only the relay's public endpoints are asked (/v1/models,
 // /backend-api/codex/models, /v1/usage). The built-in endpoint is:
 //   - https://api.beichenapi.com  (API gateway; /v1 is appended per protocol)
 // Advanced setups may still use options.sites to expose named site providers.

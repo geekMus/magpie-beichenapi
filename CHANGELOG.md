@@ -2,6 +2,16 @@
 
 本项目的主要变更记录在此文件。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## 0.1.5 — 2026-11-28
+
+### 文档
+
+- 文档与源码说明不再提及插件的来源与底层实现，统一只描述对北辰 API 中转站的适配。
+
+### 移除
+
+- 删除 GitHub Actions 工作流（`.github/`），本项目不需要 CI。
+
 ## 0.1.4 — 2026-11-28
 
 ### 文档
@@ -34,7 +44,7 @@
 
 ### 新增
 
-- 以 `beichenapi` 为 provider id 接入北辰 API（sub2api 中转站），内置默认网关 `https://api.beichenapi.com` 与站点别名 `https://beichenapi.com`。
+- 以 `beichenapi` 为 provider id 接入北辰 API，内置默认网关 `https://api.beichenapi.com` 与站点别名 `https://beichenapi.com`。
 - 登录只需要 API key，不询问 Base URL；支持用 `options.url`、`options.baseURL`、`options.baseUrl` 为未保存地址的账号覆盖默认地址。
 - 套餐、余额与用量展示：订阅套餐的日/周/月额度窗口、`quota_limited` key 的总额度与 5 小时/24 小时/7 天限速窗口、钱包余额。
 - 完整模型目录：读取 `GET /v1/models` 并支持分页，保留当前 key 返回的全部有效模型 ID，账号之间严格隔离。

@@ -2,7 +2,7 @@
 
 # magpie-beichenapi
 
-A [Magpie](https://usemagpie.ai) provider plugin for [Beichen API](https://beichenapi.com) (北辰 API), a [sub2api](https://github.com/Wei-Shaw/sub2api)-based relay that exposes OpenAI-, Anthropic- and Gemini-compatible endpoints. After installing the plugin, Magpie shows the plan, balance, usage and full model catalog of the current API key, and sends requests through one of four chat protocols selected per model or per site.
+A [Magpie](https://usemagpie.ai) provider plugin for [Beichen API](https://beichenapi.com) (北辰 API). After installing the plugin, Magpie shows the plan, balance, usage and full model catalog of the current API key, and sends requests through one of four chat protocols selected per model or per site.
 
 The plugin currently has this built-in endpoint, so sign-in never asks for a Base URL:
 
@@ -310,8 +310,6 @@ git push origin v0.1.0
 
 The package is not published to npm. GitHub users can clone the repository, or download the source and run `magpie plugin add "$PWD"` in the project directory.
 
-## License and origins
+## License
 
-This project is licensed under the MIT License; see [LICENSE](./LICENSE).
-
-It is refactored from `sub2api-magpie-plugin`, reusing that project's Magpie provider approach and parts of its implementation. Thanks to the original authors and contributors. The Beichen API version, documentation and artwork are maintained by this project's contributors. `image.png` is the project icon asset, using the official Beichen logo for branding only.
+This project is licensed under the MIT License; see [LICENSE](./LICENSE). `image.png` is the project icon asset, using the official Beichen logo for branding only.

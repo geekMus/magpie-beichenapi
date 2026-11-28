@@ -2,7 +2,7 @@
 
 # magpie-beichenapi
 
-把 [北辰 API](https://beichenapi.com) 接入 [Magpie](https://usemagpie.ai) 的 provider 插件。北辰 API 是基于 [sub2api](https://github.com/Wei-Shaw/sub2api) 的中转站，对外提供 OpenAI、Anthropic 与 Gemini 兼容接口。安装本插件后，Magpie 可以显示当前 API key 所属分组的套餐、余额、用量和完整模型目录，并按模型或站点使用四种对话协议发送请求。
+把 [北辰 API](https://beichenapi.com) 中转站接入 [Magpie](https://usemagpie.ai) 的 provider 插件。安装本插件后，Magpie 可以显示当前 API key 所属分组的套餐、余额、用量和完整模型目录，并按模型或站点使用四种对话协议发送请求。
 
 插件当前内置端点，登录时不需要再填写 Base URL：
 
@@ -310,8 +310,6 @@ git push origin v0.1.0
 
 本项目未发布到 npm。GitHub 用户可以直接克隆仓库，或下载源码后在项目目录运行 `magpie plugin add "$PWD"`。
 
-## 许可证与来源
+## 许可证
 
-本项目使用 MIT 许可，见 [LICENSE](./LICENSE)。
-
-本项目基于 `sub2api-magpie-plugin` 改造，沿用其 Magpie provider 插件思路与部分实现，感谢原作者与贡献者。北辰 API 版本的代码、文档与图标由本项目维护者继续维护。`image.png` 为项目图标资源，使用北辰官方 Logo，仅用于品牌标识。
+本项目使用 MIT 许可，见 [LICENSE](./LICENSE)。`image.png` 为项目图标资源，使用北辰官方 Logo，仅用于品牌标识。
