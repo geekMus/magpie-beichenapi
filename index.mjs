@@ -508,23 +508,59 @@ const IMAGES_API_KEYWORDS = [
   "wanx", "wan2", "seedream", "cogview", "flux", "stable-diffusion", "sdxl",
   "kolors", "hidream", "sensenova-u1", "hy-image", "h3-image",
 ]
+// Image families Magpie's own table leaves out but a relay serves: the
+// brands a relay resells as image models. Midjourney and Nano Banana draw on
+// their own service; Hunyuan, MiniMax and Kling draw beside their video ones.
+const IMAGE_FAMILY_RE = /^(?:midjourney|mj[-_]|nano-banana|hunyuan-image|minimax-image|kling-image)/i
 // These families return images inside a chat response, not through the
 // Images API; Magpie keeps them out of the image-generation selector.
 const CHAT_IMAGE_RE = /^(?:gemini[-.].*-image|gpt-5-image)(?:$|[.-])/i
 // Magpie's namesVideo/FilmsID: a video model never becomes an image model,
 // even when its name contains wan2, imagine or another image keyword.
 const VIDEO_WORD_RE = /(?:^|[^a-z0-9])(?:video|t2v|i2v)(?:$|[^a-z0-9])/i
+// Video families whose ids don't name it: the brands a relay resells as
+// video makers. Veo, Kling, Seedance, Hailuo, CogVideo, Pika, Luma and
+// Runway are video models by their vendor's name alone.
+const VIDEO_FAMILY_RE = /^(?:veo-|kling-(?:v|video|standard|pro|master)|seedance|doubao-seedance|hailuo|minimax-hailuo|cogvideo|pika-|luma-|runway)/i
+
+// ---- what a model's own family takes --------------------------------------
+// The relay answers /v1/models with ids and nothing else: no modalities, no
+// vendor, no context. Magpie takes a model's capabilities from its entry
+// alone, and an omitted flag is "the vendor didn't say" — which the host
+// fills by voting on the bare id through models.dev. Spelling every flag
+// out and stopping there would deny a Claude, a Gemini or a GPT-4o the
+// screenshots its vendor's model takes, so the families whose capabilities
+// are the model's own are named here. A relay that renames a model, or
+// points a name at another vendor's model, is not covered: such an id keeps
+// the neutral shape rather than borrowing another model's abilities.
+const VISION_MODELS_RE = /^(?:claude-|gemini-|gpt-4o|gpt-4\.1|gpt-4-turbo|gpt-4-vision|gpt-5|chatgpt-|o3|o4|grok-(?:2-vision|3|4)|qwen[\d.]*-vl|qwen-vl|glm-[\d.]*v|doubao-.*vision|internvl|llava|pixtral|llama-3\.2-.*vision|llama-4|minimax-.*-vl|hunyuan-vision|ernie-.*-vl|yi-vision|step-1o|kimi-.*vision|sensechat-vision)/i
+// Claude and Gemini read PDFs; a relay that proxies either keeps that.
+const PDF_MODELS_RE = /^(?:claude-|gemini-)/i
+// Gemini models take audio in; the family is the only one that does so
+// widely enough to say.
+const AUDIO_MODELS_RE = /^gemini-/i
+
+// capabilityFamily is what a model's family takes, as the id names it. Only
+// an id the relay says nothing else about uses it (see runtimeModel).
+function capabilityFamily(m) {
+  const id = typeof m?.id === "string" ? m.id.toLowerCase().split("/").at(-1) : ""
+  return {
+    vision: VISION_MODELS_RE.test(id),
+    pdf: PDF_MODELS_RE.test(id),
+    audio: AUDIO_MODELS_RE.test(id),
+  }
+}
 
 function videoModelId(id) {
   const s = String(id ?? "").toLowerCase().split("/").at(-1)
-  return s.includes("sora") || VIDEO_WORD_RE.test(s)
+  return s.includes("sora") || VIDEO_WORD_RE.test(s) || VIDEO_FAMILY_RE.test(s)
 }
 
 function imagesAPIModelId(id) {
   if (typeof id !== "string" || !id) return false
   const s = id.toLowerCase().split("/").at(-1)
   if (CHAT_IMAGE_RE.test(s) || videoModelId(s)) return false
-  return IMAGES_API_KEYWORDS.some((keyword) => s.includes(keyword))
+  return IMAGES_API_KEYWORDS.some((keyword) => s.includes(keyword)) || IMAGE_FAMILY_RE.test(s)
 }
 
 // videoAPIModel is whether a relay's model makes videos, by Magpie's own
@@ -1313,7 +1349,14 @@ function runtimeModel(m, url, providerID, told, was, npm, override = {}, image =
   const draws = image === true || imageAPIModel(m)
   const films = !draws && videoAPIModel(m)
   const media = draws || films
-  const imageInput = draws || films || inputHasImage(m) || m.image === true
+  // What the relay says of a model's inputs wins; a family's own abilities
+  // stand in only where it says nothing (a list of ids alone).
+  const toldInput = Array.isArray(m.input_modalities) ? m.input_modalities : null
+  const family = capabilityFamily(m)
+  const imageInput = draws || films || m.image === true
+    || (toldInput ? toldInput.includes("image") : inputHasImage(m) || family.vision)
+  const audioInput = toldInput ? toldInput.includes("audio") : family.audio
+  const pdfInput = toldInput ? toldInput.includes("pdf") : family.pdf
   const defaults = {
     id: m.id,
     providerID,
@@ -1330,7 +1373,7 @@ function runtimeModel(m, url, providerID, told, was, npm, override = {}, image =
       toolcall: !media,
       // Every modality flag is explicit: Magpie treats a missing image flag
       // as "vendor did not say" and may fall back to models.dev voting.
-      input: { text: true, image: imageInput, audio: false, video: false, pdf: false },
+      input: { text: true, image: imageInput, audio: audioInput, video: false, pdf: pdfInput },
       output: { text: !media, image: draws, audio: false, video: films, pdf: false },
       interleaved: false,
     },

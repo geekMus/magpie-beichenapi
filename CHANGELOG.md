@@ -2,6 +2,16 @@
 
 本项目的主要变更记录在此文件。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## 0.3.0 — 2026-11-28
+
+### 新增
+
+- 内置模型家族能力表：按模型 ID 归属的厂家家族，补齐中转站不提供的输入/输出能力。对话模型能否接收图片（Claude、Gemini、GPT-4o/4.1/5、o3/o4、Grok 3/4、Qwen-VL、GLM-V、豆包 vision、InternVL、LLaVA、Pixtral、Llama 4 等）、能否接收 PDF（Claude、Gemini）与音频（Gemini）；生图家族补充 Midjourney、Nano Banana、混元图像、MiniMax 图像、可灵图像；视频家族补充 Veo、可灵、Seedance、海螺、CogVideo、Pika、Luma、Runway。
+
+### 修复
+
+- 不再把模态能力一律写成 `false`：此前所有模型都被声明为「不能接收图片」，等于替上游否认了 Claude/Gemini/GPT-4o 等模型的识图能力。现在中转站若明确给出 `input_modalities` 则以它为准，否则才用家族表；两者都没有时保持中立，由 Magpie 自行补充。
+
 ## 0.2.0 — 2026-11-28
 
 ### 新增

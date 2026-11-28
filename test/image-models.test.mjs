@@ -124,6 +124,48 @@ test("video models are video models: never image models, never chat models", asy
   }
 })
 
+test("known families keep the abilities their own models have", async (t) => {
+  const vision = ["claude-sonnet-4", "gemini-2.5-pro", "gpt-4o", "gpt-5.1", "qwen2.5-vl-72b", "glm-4.5v", "grok-4"]
+  const textOnly = ["deepseek-v3.2", "deepseek-chat", "glm-4.5", "gpt-3.5-turbo"]
+  const found = await discover(t, [...vision, ...textOnly].map((id) => ({ id })))
+  for (const id of vision) assert.equal(found[id].capabilities.input.image, true, id)
+  for (const id of textOnly) assert.equal(found[id].capabilities.input.image, false, id)
+  // Claude and Gemini read PDFs; Gemini alone takes audio in
+  assert.equal(found["claude-sonnet-4"].capabilities.input.pdf, true)
+  assert.equal(found["gemini-2.5-pro"].capabilities.input.pdf, true)
+  assert.equal(found["gpt-4o"].capabilities.input.pdf, false)
+  assert.equal(found["gemini-2.5-pro"].capabilities.input.audio, true)
+  assert.equal(found["claude-sonnet-4"].capabilities.input.audio, false)
+})
+
+test("a relay's own input modalities beat the family table", async (t) => {
+  const found = await discover(t, [
+    { id: "claude-sonnet-4", input_modalities: ["text"] },
+    { id: "gemini-2.5-pro", input_modalities: ["text", "image", "pdf", "audio"] },
+  ])
+  // the relay says this key's Claude is served text only: believe it
+  assert.equal(found["claude-sonnet-4"].capabilities.input.image, false)
+  assert.equal(found["gemini-2.5-pro"].capabilities.input.image, true)
+  assert.equal(found["gemini-2.5-pro"].capabilities.input.pdf, true)
+  assert.equal(found["gemini-2.5-pro"].capabilities.input.audio, true)
+})
+
+test("image and video families its id doesn't spell out are still classified", async (t) => {
+  const found = await discover(t, [
+    { id: "midjourney-v6" }, { id: "nano-banana-pro" }, { id: "hunyuan-image-3" }, { id: "kling-image" },
+    { id: "veo-3.1" }, { id: "kling-v2" }, { id: "doubao-seedance-1-0" }, { id: "hailuo-02" },
+  ])
+  for (const id of ["midjourney-v6", "nano-banana-pro", "hunyuan-image-3", "kling-image"]) {
+    assert.equal(found[id].capabilities.output.image, true, id)
+    assert.equal(found[id].capabilities.output.video, false, id)
+  }
+  for (const id of ["veo-3.1", "kling-v2", "doubao-seedance-1-0", "hailuo-02"]) {
+    assert.equal(found[id].capabilities.output.video, true, id)
+    assert.equal(found[id].capabilities.output.image, false, id)
+    assert.equal(found[id].capabilities.output.text, false, id)
+  }
+})
+
 test("a relay's own video metadata classifies a model its id doesn't name", async (t) => {
   const entries = [
     { id: "relay-veo-x", output_modalities: ["video"] },

@@ -36,6 +36,15 @@ Match the existing `.mjs` files: two-space indentation, double-quoted strings, a
 
 **Export only plugin functions.** Magpie treats every exported function as a provider plugin. Keep helpers private and preserve the pooled provider plus the eight optional site exports; do not add utility exports.
 
+## Model Capability Rules
+
+A relay lists bare ids, so capabilities come from three places, in this order: the relay's own `input_modalities` when it gives one, the plugin's **family tables** (`VISION_MODELS_RE`, `PDF_MODELS_RE`, `AUDIO_MODELS_RE`, `IMAGE_FAMILY_RE`, `VIDEO_FAMILY_RE`), and nothing at all.
+
+- **Never write an ability the model doesn't have.** An omitted flag means "the vendor didn't say" and lets Magpie fill it from models.dev; an explicit `false` is the plugin *denying* it. Both are wrong answers the user sees as a broken screenshot or a 400.
+- Key the tables by **family**, never by single model ids: vendors ship versions faster than a plugin releases.
+- When Magpie's own rules change (`DrawsID`, `ImagesAPI`, `FilmsID`, `namesVideo` in `internal/catalog/catalog.go`), update `IMAGES_API_KEYWORDS` and `VIDEO_WORD_RE` with them.
+- `tests/image-models.test.mjs` holds the precedence: relay modalities beat the table, the table beats silence.
+
 ## Image Model Rules
 
 Image-model classification follows Magpie's Images API keyword list plus explicit image metadata:

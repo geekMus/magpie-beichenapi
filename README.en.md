@@ -24,6 +24,20 @@ The project uses Magpie's provider plugin interface. It has no runtime dependenc
 - **Automatic icons**: discovers the provider icon from the site's `<link rel="icon">`, `apple-touch-icon` or `favicon.ico`; no manual image URL is needed.
 - **Native metrics**: preserves usage, cache and streaming events of all four protocols so Magpie can report latency, time to first response, tokens, cache hit rate, output speed and estimated cost.
 
+## Model capabilities
+
+The relay's `/v1/models` names ids and nothing else: no modalities, no context, no vendor. Magpie reads only the fields a model entry carries, and **an omitted flag means "the vendor didn't say"** — it then votes on the bare id through models.dev. So the plugin keeps a table of **model families** keyed by id, filling in a known family's own abilities:
+
+| Ability | Built-in families (examples) |
+|---|---|
+| Takes images | Claude, Gemini, GPT-4o / 4.1 / 5, o3 / o4, ChatGPT, Grok 3 / 4, Qwen-VL, GLM-V, Doubao vision, InternVL, LLaVA, Pixtral, Llama 4, Hunyuan vision, Kimi vision |
+| Takes PDFs | Claude, Gemini |
+| Takes audio | Gemini |
+| Makes images | Magpie's own keyword table + Midjourney, Nano Banana, Hunyuan Image, MiniMax Image, Kling Image |
+| Makes videos | sora and the words video/t2v/i2v + Veo, Kling, Seedance, Hailuo, CogVideo, Pika, Luma, Runway |
+
+Precedence is **the relay's own `input_modalities` > the family table > saying nothing**. With neither, the plugin doesn't decide for the model — Magpie fills it in. So a Claude is never wrongly denied its screenshots, and an id nobody knows is never forced into a family. The table is keyed by **family**, not per model, so a vendor's new version needs no plugin change.
+
 ## Video models
 
 Models whose ids carry `sora` or the standalone words `video`, `t2v` or `i2v` (such as `grok-imagine-video-1.5-preview`), and models the relay itself declares as video (`output_modalities` containing `video`, or `type: video`), are marked as video models (`capabilities.output.video`). Magpie then keeps them out of the agents' chat lists, lists them under the provider editor's "Video models", and asks them at the OpenAI-shaped `POST /videos` and `GET /videos/<id>` from its native video-generation entry.

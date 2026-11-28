@@ -1,6 +1,6 @@
 {
   "name": "magpie-beichenapi",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Magpie provider plugin for 北辰 API",
   "type": "module",
   "main": "./index.mjs",
