@@ -533,7 +533,7 @@ const VIDEO_FAMILY_RE = /^(?:veo-|kling-(?:v|video|standard|pro|master)|seedance
 // are the model's own are named here. A relay that renames a model, or
 // points a name at another vendor's model, is not covered: such an id keeps
 // the neutral shape rather than borrowing another model's abilities.
-const VISION_MODELS_RE = /^(?:claude-|gemini-|gpt-4o|gpt-4\.1|gpt-4-turbo|gpt-4-vision|gpt-5|chatgpt-|o3|o4|grok-(?:2-vision|3|4)|qwen[\d.]*-vl|qwen-vl|glm-[\d.]*v|doubao-.*vision|internvl|llava|pixtral|llama-3\.2-.*vision|llama-4|minimax-.*-vl|hunyuan-vision|ernie-.*-vl|yi-vision|step-1o|kimi-.*vision|sensechat-vision)/i
+const VISION_MODELS_RE = /^(?:claude-|gemini-|chatgpt-|gpt-[4-9]|gpt-[1-9]\d|gta[-_]?\d|o[3-9](?:[.-]|$)|grok-(?:2-vision|[3-9]|[1-9]\d)(?:[.-]|$)|qwen[\d.]*-vl|qwen-vl|glm-[\d.]*v|doubao-.*vision|internvl|llava|pixtral|llama-3\.2-.*vision|llama-4|minimax-.*-vl|hunyuan-vision|ernie-.*-vl|yi-vision|step-1o|kimi-.*vision|sensechat-vision)/i
 // Claude and Gemini read PDFs; a relay that proxies either keeps that.
 const PDF_MODELS_RE = /^(?:claude-|gemini-)/i
 // Gemini models take audio in; the family is the only one that does so
@@ -1319,11 +1319,19 @@ const LEVELS = ["low", "medium", "high"]
 
 const variantsOf = (levels) => Object.fromEntries(levels.map((l) => [l, {}]))
 
+// reasoningLevels are the levels the relay itself declares: xAI's
+// reasoningEfforts on a Grok key's list (low, medium, high, xhigh), and the
+// Codex manifest's supported_reasoning_levels everywhere else. A relay that
+// says only that a model thinks gets no levels from here — runtimeModel then
+// offers the usual ones.
 function reasoningLevels(model) {
-  if (!Array.isArray(model?.supported_reasoning_levels)) return undefined
+  const told = Array.isArray(model?.supported_reasoning_levels) ? model.supported_reasoning_levels
+    : Array.isArray(model?.reasoningEfforts) ? model.reasoningEfforts
+      : undefined
+  if (!told) return undefined
   const levels = []
-  for (const level of model.supported_reasoning_levels) {
-    const effort = typeof level === "string" ? level : level?.effort
+  for (const level of told) {
+    const effort = typeof level === "string" ? level : level?.effort ?? level?.value
     if (typeof effort === "string" && effort.trim() && !levels.includes(effort.trim())) levels.push(effort.trim())
   }
   return levels.some((level) => level !== "none") ? levels : undefined
@@ -1343,7 +1351,7 @@ function modelDisplayName(name, id) {
 // model thinks.
 function runtimeModel(m, url, providerID, told, was, npm, override = {}, image = false) {
   const kept = was?.variants && typeof was.variants === "object" && Object.keys(was.variants).length ? was.variants : undefined
-  const reasoning = m.reasoning === true || !!told?.length || !!kept || /think|reason|(?:^|\/)(?:o\d|gpt-(?:[5-9]|[1-9]\d+)(?:[.-]|$)|codex-)/i.test(m.id)
+  const reasoning = m.reasoning === true || m.supportsReasoningEffort === true || !!told?.length || !!kept || /think|reason|(?:^|\/)(?:o\d|gpt-(?:[5-9]|[1-9]\d+)(?:[.-]|$)|codex-)/i.test(m.id)
   // Image-generation models are not chat models: no reasoning levels, no
   // tool calls, image output. They may still accept an input image for edits.
   const draws = image === true || imageAPIModel(m)

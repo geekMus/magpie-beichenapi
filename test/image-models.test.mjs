@@ -124,6 +124,49 @@ test("video models are video models: never image models, never chat models", asy
   }
 })
 
+test("the relay's own catalogue classifies as its channels page lists it", async (t) => {
+  const ids = [
+    "claude-opus-5-5", "claude-sonnet-5.5", "claude-fable-5",
+    "gemini-4-argon", "gemini-4-neon",
+    "gpt-6-astra", "gpt-6.2-sol", "GTA6",
+    "grok-4.3", "grok-4.7",
+    "deepseek-v4-pro", "deepseek-v4.1-flash", "glm-5.3", "kimi-k3", "minimax-m3.1-flash",
+    "grok-imagine-image-2.0", "grok-imagine-video-1.5-preview",
+    "gpt-image-2.6-flare", "gpt-image-2",
+  ]
+  const found = await discover(t, ids.map((id) => ({ id })))
+  // chat models that read screenshots
+  for (const id of ["claude-opus-5-5", "claude-sonnet-5.5", "claude-fable-5", "gemini-4-argon", "gemini-4-neon", "gpt-6-astra", "gpt-6.2-sol", "GTA6", "grok-4.3", "grok-4.7"]) {
+    assert.equal(found[id].capabilities.input.image, true, id)
+    assert.equal(found[id].capabilities.output.text, true, id)
+  }
+  // chat models that don't: the domestic text families
+  for (const id of ["deepseek-v4-pro", "deepseek-v4.1-flash", "glm-5.3", "kimi-k3", "minimax-m3.1-flash"]) {
+    assert.equal(found[id].capabilities.input.image, false, id)
+    assert.equal(found[id].capabilities.output.text, true, id)
+  }
+  // Gemini reads PDFs and audio too; Claude only PDFs
+  assert.equal(found["gemini-4-argon"].capabilities.input.pdf, true)
+  assert.equal(found["gemini-4-argon"].capabilities.input.audio, true)
+  assert.equal(found["claude-opus-5-5"].capabilities.input.pdf, true)
+  assert.equal(found["claude-opus-5-5"].capabilities.input.audio, false)
+  // makers stay makers
+  assert.equal(found["grok-imagine-image-2.0"].capabilities.output.image, true)
+  assert.equal(found["gpt-image-2.6-flare"].capabilities.output.image, true)
+  assert.equal(found["gpt-image-2"].capabilities.output.image, true)
+  assert.equal(found["grok-imagine-video-1.5-preview"].capabilities.output.video, true)
+})
+
+test("the relay's own reasoning efforts become the model's levels", async (t) => {
+  const found = await discover(t, [{
+    id: "grok-4.6", display_name: "Grok 4.6", supportsReasoningEffort: true,
+    reasoningEffort: "high",
+    reasoningEfforts: [{ value: "low", label: "Low" }, { value: "medium", label: "Medium" }, { value: "high", label: "High", default: true }, { value: "xhigh", label: "xHigh" }],
+  }])
+  assert.deepEqual(Object.keys(found["grok-4.6"].variants), ["low", "medium", "high", "xhigh"])
+  assert.equal(found["grok-4.6"].capabilities.reasoning, true)
+})
+
 test("known families keep the abilities their own models have", async (t) => {
   const vision = ["claude-sonnet-4", "gemini-2.5-pro", "gpt-4o", "gpt-5.1", "qwen2.5-vl-72b", "glm-4.5v", "grok-4"]
   const textOnly = ["deepseek-v3.2", "deepseek-chat", "glm-4.5", "gpt-3.5-turbo"]

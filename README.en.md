@@ -28,15 +28,19 @@ The project uses Magpie's provider plugin interface. It has no runtime dependenc
 
 The relay's `/v1/models` names ids and nothing else: no modalities, no context, no vendor. Magpie reads only the fields a model entry carries, and **an omitted flag means "the vendor didn't say"** — it then votes on the bare id through models.dev. So the plugin keeps a table of **model families** keyed by id, filling in a known family's own abilities:
 
-| Ability | Built-in families (examples) |
+| Ability | Models covered (matched by codename prefix, so new versions fit) |
 |---|---|
-| Takes images | Claude, Gemini, GPT-4o / 4.1 / 5, o3 / o4, ChatGPT, Grok 3 / 4, Qwen-VL, GLM-V, Doubao vision, InternVL, LLaVA, Pixtral, Llama 4, Hunyuan vision, Kimi vision |
-| Takes PDFs | Claude, Gemini |
-| Takes audio | Gemini |
-| Makes images | Magpie's own keyword table + Midjourney, Nano Banana, Hunyuan Image, MiniMax Image, Kling Image |
-| Makes videos | sora and the words video/t2v/i2v + Veo, Kling, Seedance, Hailuo, CogVideo, Pika, Luma, Runway |
+| Takes images | `claude-*` (fable / opus / sonnet), `gemini-*` (4-argon / carbon / hydrogen / neon), `gpt-*` and `gta*` (gpt-6 / 6.1 / 6.2, GTA6), `o3` / `o4`, `grok-*` (4.3–4.7), `qwen-*-vl`, `glm-*v`, Doubao vision, InternVL, LLaVA, Pixtral, Llama 4, Hunyuan vision, Kimi vision |
+| Takes PDFs | `claude-*`, `gemini-*` |
+| Takes audio | `gemini-*` |
+| Makes images | `gpt-image-*` (2 / 2.5 / 2.6), `grok-imagine-image-*`, plus the makers Magpie's own keyword table names |
+| Makes videos | `grok-imagine-video-*`, sora, ids with the words `video` / `t2v` / `i2v`, plus Veo, Kling, Seedance, Hailuo, CogVideo, Pika, Luma, Runway |
 
-Precedence is **the relay's own `input_modalities` > the family table > saying nothing**. With neither, the plugin doesn't decide for the model — Magpie fills it in. So a Claude is never wrongly denied its screenshots, and an id nobody knows is never forced into a family. The table is keyed by **family**, not per model, so a vendor's new version needs no plugin change.
+The text-only families — `deepseek-*`, `glm-*` without a `v`, `kimi-*`, `minimax-*` — carry no vision flag and are never mistaken for models that read screenshots.
+
+**Reasoning levels come from the relay too**: the `reasoningEfforts` a Grok key's list declares (low / medium / high / xhigh) become Magpie's efforts directly, with nothing hardcoded in the plugin.
+
+Precedence is **the relay's own `input_modalities` > the family table > saying nothing**. With neither, the plugin doesn't decide for the model — Magpie fills it in. So a Claude is never wrongly denied its screenshots, and an id nobody knows is never forced into a family. The rules are prefix-keyed, so a vendor's new generation (`claude-opus-6`, `gemini-5-*`, `gpt-7-*`) needs no plugin change.
 
 ## Video models
 

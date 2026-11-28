@@ -2,6 +2,13 @@
 
 本项目的主要变更记录在此文件。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## 0.3.1 — 2026-11-28
+
+### 修复
+
+- 识图家族改为按代号匹配，不再锁死版本：`gpt-6-astra`、`gpt-6.1-sol`、`gpt-6.2-astra`、`GTA6` 原先拿不到识图能力（旧规则只认到 `gpt-5`）；`grok-4.3`–`grok-4.7` 同理，`claude-opus-5-5`、`gemini-4-argon` 等新一代模型现在由前缀直接覆盖。
+- 读取中转站自己声明的推理档位：Grok 分组返回的 `reasoningEfforts`（low/medium/high/xhigh）与 `supportsReasoningEffort` 此前被忽略，现在会转成模型的思考档位。
+
 ## 0.3.0 — 2026-11-28
 
 ### 新增

@@ -28,15 +28,19 @@
 
 中转站的 `/v1/models` 只返回模型 ID，不带模态、上下文或厂商信息。Magpie 只看模型条目里写的字段，而**省略一个标志等于「厂商未表态」**——它会拿模型 ID 去 models.dev 投票猜。所以插件内置了一张按 ID 归属的**模型家族表**，只在一次请求涉及已知家族时补上这些模型自身具备的能力：
 
-| 能力 | 内置家族（示例） |
+| 能力 | 覆盖的模型（按代号前缀匹配，新版本自动适用） |
 |---|---|
-| 接收图片 | Claude、Gemini、GPT-4o / 4.1 / 5、o3 / o4、ChatGPT、Grok 3 / 4、Qwen-VL、GLM-V、豆包 vision、InternVL、LLaVA、Pixtral、Llama 4、腾讯混元 vision、Kimi vision |
-| 接收 PDF | Claude、Gemini |
-| 接收音频 | Gemini |
-| 输出图片 | Magpie 原生关键词表 + Midjourney、Nano Banana、混元图像、MiniMax 图像、可灵图像 |
-| 输出视频 | sora 与 video/t2v/i2v 单词 + Veo、可灵、Seedance、海螺、CogVideo、Pika、Luma、Runway |
+| 接收图片 | `claude-*`（fable / opus / sonnet 全系）、`gemini-*`（4-argon / carbon / hydrogen / neon）、`gpt-*` 与 `gta*`（gpt-6 / 6.1 / 6.2、GTA6）、`o3` / `o4`、`grok-*`（4.3–4.7）、`qwen-*-vl`、`glm-*v`、豆包 vision、InternVL、LLaVA、Pixtral、Llama 4、混元 vision、Kimi vision |
+| 接收 PDF | `claude-*`、`gemini-*` |
+| 接收音频 | `gemini-*` |
+| 输出图片 | `gpt-image-*`（2 / 2.5 / 2.6 全系）、`grok-imagine-image-*`，以及 Magpie 关键词表覆盖的其它生图模型 |
+| 输出视频 | `grok-imagine-video-*`、sora、含 `video` / `t2v` / `i2v` 单词的模型，以及 Veo、可灵、Seedance、海螺、CogVideo、Pika、Luma、Runway |
 
-优先级是：**中转站明确给出的 `input_modalities` > 家族表 > 不表态**。两者都没有时插件不替模型下结论，交给 Magpie 自己去补；这样既不会把 Claude 误判成「不能识图」，也不会把没见过的 ID 硬塞进某个家族。表格按「家族」而非逐个模型维护，厂家出新版本时无需改插件。
+`deepseek-*`、`glm-*`（无 `v`）、`kimi-*`、`minimax-*` 等纯文本对话模型不带识图标记，不会被误判成能看图。
+
+**推理档位同样取自中转站**：Grok 分组在模型列表里返回的 `reasoningEfforts`（low / medium / high / xhigh）会直接成为 Magpie 的思考档位，插件不硬编码。
+
+优先级是：**中转站明确给出的 `input_modalities` > 家族表 > 不表态**。两者都没有时插件不替模型下结论，交给 Magpie 自己去补；这样既不会把 Claude 误判成「不能识图」，也不会把没见过的 ID 硬塞进某个家族。规则按前缀维护，厂家出新版本（`claude-opus-6`、`gemini-5-*`、`gpt-7-*`）时无需改插件。
 
 ## 视频模型
 
