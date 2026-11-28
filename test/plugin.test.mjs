@@ -210,6 +210,20 @@ test("subscription accounts keep planName and never ask the billing endpoint", a
   assert.equal(calls.some((c) => new URL(c.url).pathname.endsWith("/sub2api/billing")), false)
 })
 
+test("usage reports only human account names, never the auto-generated label", async (t) => {
+  mockAPI(t, { balance: 1 })
+  const saved = []
+  const plugin = await plugins.BeichenApiPlugin({ client: { auth: { set: async (v) => saved.push(v) } } })
+  const unnamed = await plugin.auth.usage(async () => auth())
+  assert.equal(unnamed.user, undefined)
+  const persisted = saved[0]?.body
+  assert.ok(persisted?.accountId)
+  const again = await plugin.auth.usage(async () => persisted)
+  assert.equal(again.user, undefined)
+  const withName = await plugin.auth.usage(async () => auth({ name: "Work" }))
+  assert.equal(withName.user, "Work")
+})
+
 test("site providers are optional, keep fixed URLs and have isolated headers", async (t) => {
   const calls = mockAPI(t)
   assert.deepEqual(await plugins.BeichenApiSite1({}, {}), {})

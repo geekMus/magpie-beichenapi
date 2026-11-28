@@ -1076,9 +1076,28 @@ function label(auth, base) {
   if (typeof auth?.accountId === "string" && auth.accountId) return auth.accountId
   const given = typeof auth?.metadata?.name === "string" ? auth.metadata.name.trim().slice(0, 60) : ""
   if (given) return given
+  return autoLabel(auth, base)
+}
+
+// autoLabel is the fallback identifier: the site's host, the end of the key
+// and a fingerprint, so two unnamed keys stay distinguishable. It is an
+// identifier, not a name — magpie may rename the account on top of it.
+function autoLabel(auth, base) {
   const key = typeof auth?.key === "string" ? auth.key : ""
   const tail = key ? " …" + key.slice(-4) + " [" + fingerprint(base, key).slice(0, 8) + "]" : ""
   return base ? hostOf(base) + tail : ""
+}
+
+// usageUser is the human name that travels with usage. magpie already shows
+// the account's own display name (its rename sits on top of accountId), so
+// the auto-generated fallback stays out of usage: reporting it would surface
+// machine noise under a renamed account. Only real names travel.
+function usageUser(auth, base) {
+  const account = typeof auth?.accountId === "string" ? auth.accountId : ""
+  if (account && account !== autoLabel(auth, base)) return account
+  const given = typeof auth?.metadata?.name === "string" ? auth.metadata.name.trim().slice(0, 60) : ""
+  if (given) return given
+  return undefined
 }
 
 // named saves the label on the account, where magpie reads an account's
@@ -1453,16 +1472,17 @@ async function usage(client, id, auth, base, extra, query, settings, report) {
   if (auth?.type !== "api" || !auth.key) return { error: "未登录" }
   if (!base) return { error: "该密钥没有保存 北辰 API 地址，请重新登录" }
   await named(client, id, auth, base)
-  const user = label(auth, base)
+  const user = usageUser(auth, base)
+  const named0 = user ? { user } : {}
   try {
     const out = fromUsage(await query(base, "/v1/usage", auth.key, extra, settings, report, "usage"))
     if (out.balance !== undefined && !out.error) {
       const tag = await groupTag(query, base, auth.key, extra, settings, report)
       if (tag) out.plan = tag
     }
-    return { user, ...out }
+    return { ...named0, ...out }
   } catch (e) {
-    return { user, error: String(e?.message ?? e), windows: [], ...(e?.signIn ? { signIn: e.signIn } : {}) }
+    return { ...named0, error: String(e?.message ?? e), windows: [], ...(e?.signIn ? { signIn: e.signIn } : {}) }
   }
 }
 
