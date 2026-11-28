@@ -18,6 +18,7 @@
 // only the plugins are exported.
 
 import { createHash } from "node:crypto"
+import { readFileSync } from "node:fs"
 
 const ID = "beichenapi"
 const PROVIDER_NAME = "北辰 API"
@@ -1105,12 +1106,45 @@ function usageUser(auth, base) {
 // only {type, key, metadata} and hands a method's authorize no key, so the
 // name is written the first time the account is used, in its own scope
 // (client.auth.set replaces the account's sign-in, so it is kept whole).
+// A rename the user made in magpie's own store wins over our identifier:
+// magpie keys it by accountId, and once it exists the raw identifier is
+// only noise repeated beside the chosen name.
 async function named(client, id, auth, base) {
-  const name = label(auth, base)
+  const name = renameOf(id, auth, base) ?? label(auth, base)
   if (!name || auth.accountId === name || typeof client?.auth?.set !== "function") return
   try {
     await client.auth.set({ path: { id }, body: { ...auth, accountId: name } })
   } catch {}
+}
+
+// renames reads magpie's own providers.json (accountNames, keyed by
+// accountId) from beside the installed plugin: a git/npm install lives at
+// magpie's data/plugins/node_modules/<this package>, so the store sits
+// three levels up. Read-only, best effort and cached for half a minute —
+// any miss leaves naming exactly as it was.
+let renames = { at: 0, byProvider: null }
+function renameOf(id, auth, base) {
+  if (Date.now() - renames.at > 30_000) {
+    renames = { at: Date.now(), byProvider: readAccountNames() }
+  }
+  const accountNames = renames.byProvider?.[id]
+  if (!accountNames) return undefined
+  const key = typeof auth?.accountId === "string" && auth.accountId ? auth.accountId : label(auth, base)
+  const alias = accountNames[key]
+  return typeof alias === "string" && alias.trim() ? alias.trim() : undefined
+}
+
+function readAccountNames() {
+  try {
+    const parsed = JSON.parse(readFileSync(new URL("../../../providers.json", import.meta.url), "utf8"))
+    const byProvider = {}
+    for (const entry of Array.isArray(parsed) ? parsed : parsed?.providers ?? []) {
+      if (entry?.id && entry?.accountNames && typeof entry.accountNames === "object") byProvider[entry.id] = entry.accountNames
+    }
+    return byProvider
+  } catch {
+    return null
+  }
 }
 
 function queryError(message, status, kind) {
