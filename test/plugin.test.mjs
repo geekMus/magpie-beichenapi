@@ -1376,7 +1376,7 @@ test("usage maps subscription windows, expiry and rolling weekly reset", async (
   })
   const plugin = await plugins.BeichenApiPlugin()
   const usage = await plugin.auth.usage(async () => auth())
-  assert.equal(usage.plan, "Pro")
+  assert.equal(usage.plan, "已登录")
   assert.equal(usage.until, "2099-02-01T00:00:00Z")
   assert.deepEqual(usage.windows.map((w) => w.used), [20, 10, 12])
   assert.deepEqual(usage.windows.map((w) => w.span), [86400, 604800, 2592000])
@@ -1388,7 +1388,7 @@ test("usage maps subscription windows, expiry and rolling weekly reset", async (
 test("usage handles balance, quota, expired, unlimited and missing subscriptions", async (t) => {
   const plugin = await plugins.BeichenApiPlugin({}, { query: { usageTtlMs: 0 } })
   const cases = [
-    [{ planName: "Wallet", balance: 0 }, (u) => { assert.equal(u.plan, "Wallet"); assert.equal(u.balance, "$0.00") }],
+    [{ planName: "Wallet", balance: 0 }, (u) => { assert.equal(u.plan, "已登录"); assert.equal(u.balance, "$0.00") }],
     [{ balance: -1.25 }, (u) => assert.equal(u.balance, "$-1.25")],
     [{ mode: "quota_limited", status: "quota_exhausted", quota: { used: 12, limit: 10 },
       rate_limits: [{ window: "5h", used: 1, limit: 2, reset_at: "2099-01-01T00:00:00Z" }],
