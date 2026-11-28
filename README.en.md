@@ -26,19 +26,41 @@ The project uses Magpie's provider plugin interface. It has no runtime dependenc
 
 ## Model capabilities
 
-The relay's `/v1/models` names ids and nothing else: no modalities, no context, no vendor. Magpie reads only the fields a model entry carries, and **an omitted flag means "the vendor didn't say"** — it then votes on the bare id through models.dev. So the plugin keeps a table of **model families** keyed by id, filling in a known family's own abilities:
+The relay's `/v1/models` names ids and nothing else: no modalities, no vendor. So classification comes **entirely from the station's own channels page** (`GET /api/v1/channels/available`), which lists every channel, its platforms' models and how each is billed: `billing_mode: "image"` is a model billed per image, anything else is billed per token — a chat model. A script captures that reply into [`models.catalog.mjs`](./models.catalog.mjs):
 
-| Ability | Models covered (matched by codename prefix, so new versions fit) |
+| Field | What the reply says |
 |---|---|
-| Takes images | `claude-*` (fable / opus / sonnet), `gemini-*` (4-argon / carbon / hydrogen / neon), `gpt-*` and `gta*` (gpt-6 / 6.1 / 6.2, GTA6), `o3` / `o4`, `grok-*` (4.3–4.7), `qwen-*-vl`, `glm-*v`, Doubao vision, InternVL, LLaVA, Pixtral, Llama 4, Hunyuan vision, Kimi vision |
-| Takes PDFs | `claude-*`, `gemini-*` |
-| Takes audio | `gemini-*` |
-| Makes images | `gpt-image-*` (2 / 2.5 / 2.6), `grok-imagine-image-*`, plus the makers Magpie's own keyword table names |
-| Makes videos | `grok-imagine-video-*`, sora, ids with the words `video` / `t2v` / `i2v`, plus Veo, Kling, Seedance, Hailuo, CogVideo, Pika, Luma, Runway |
+| `makes` | The billing mode: `image` makes images, `text` chats, `video` makes videos |
+| `in` | The channel's vendor abilities: CC → images + PDFs, Gemini → images + PDFs + audio, Grok / OpenAI / 生图 → images, the domestic channels (GM1, GM2) → text only |
+| `channel` / `platform` | The channel it is served on and its platform |
 
-The text-only families — `deepseek-*`, `glm-*` without a `v`, `kimi-*`, `minimax-*` — carry no vision flag and are never mistaken for models that read screenshots.
+**Precedence: the station's catalogue > the station's runtime metadata > naming fallback > saying nothing.**
 
-**Reasoning levels come from the relay too**: the `reasoningEfforts` a Grok key's list declares (low / medium / high / xhigh) become Magpie's efforts directly, with nothing hardcoded in the plugin.
+- A model in the catalogue is classified by the catalogue, even where its name suggests another kind
+- A model the catalogue doesn't list but a group still serves (`grok-imagine-video-*`, `gpt-image-2.6-*`) falls back to Magpie's naming rules
+- With neither, the plugin decides nothing and leaves it to Magpie
+
+**Reasoning levels come from the relay too**: the `reasoningEfforts` a Grok key's list declares (low / medium / high / xhigh) become Magpie's efforts directly.
+
+### Updating the model catalogue
+
+Regenerate when the station's channels change — **no code change needed**:
+
+```sh
+# 1) fetch it with a panel sign-in (copy the Authorization header from DevTools)
+node scripts/sync-catalog.mjs --auth "Bearer eyJ..."
+
+# 2) or from a saved reply
+node scripts/sync-catalog.mjs --file channels.json
+
+# 3) or from stdin
+curl -s -H "Authorization: Bearer eyJ..." https://api.beichenapi.com/api/v1/channels/available \
+  | node scripts/sync-catalog.mjs --stdin
+```
+
+The script writes `models.catalog.mjs` (marked generated — **do not edit by hand**) and reports each channel's model count and billing kinds. The only hand-kept thing is `CHANNEL_INPUT` in `scripts/sync-catalog.mjs` — **one line per channel**, not per model; an unknown channel is reported so it can be added.
+
+`npm run catalog:check` verifies the committed catalogue against `test/fixtures/channels.json`; `npm test` runs that check too.
 
 Precedence is **the relay's own `input_modalities` > the family table > saying nothing**. With neither, the plugin doesn't decide for the model — Magpie fills it in. So a Claude is never wrongly denied its screenshots, and an id nobody knows is never forced into a family. The rules are prefix-keyed, so a vendor's new generation (`claude-opus-6`, `gemini-5-*`, `gpt-7-*`) needs no plugin change.
 

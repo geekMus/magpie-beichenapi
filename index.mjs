@@ -19,6 +19,7 @@
 
 import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
+import { CATALOG } from "./models.catalog.mjs"
 
 const ID = "beichenapi"
 const PROVIDER_NAME = "北辰 API"
@@ -540,10 +541,30 @@ const PDF_MODELS_RE = /^(?:claude-|gemini-)/i
 // widely enough to say.
 const AUDIO_MODELS_RE = /^gemini-/i
 
-// capabilityFamily is what a model's family takes, as the id names it. Only
-// an id the relay says nothing else about uses it (see runtimeModel).
+// catalogEntry is what the station itself says a model is, from the channels
+// page it publishes (models.catalog.mjs, written by scripts/sync-catalog.mjs).
+// It is the authority wherever it has an entry: a model the station lists as a
+// chat model is never read as a maker because its id happens to say "image",
+// and one it lists as an image maker is never read as a chat model.
+function catalogEntry(id) {
+  if (typeof id !== "string" || !id) return undefined
+  return CATALOG[id.toLowerCase()] ?? CATALOG[id.toLowerCase().split("/").at(-1)]
+}
+
+// capabilityFamily is what a model takes in. The station's catalogue answers
+// for every model it lists (a channel's vendor abilities); the id's family is
+// the fallback for ids the page doesn't list, which the station still serves
+// (a group's own model list can carry more than the channels page shows).
 function capabilityFamily(m) {
   const id = typeof m?.id === "string" ? m.id.toLowerCase().split("/").at(-1) : ""
+  const entry = catalogEntry(m?.id)
+  if (entry) {
+    return {
+      vision: entry.in.includes("image"),
+      pdf: entry.in.includes("pdf"),
+      audio: entry.in.includes("audio"),
+    }
+  }
   return {
     vision: VISION_MODELS_RE.test(id),
     pdf: PDF_MODELS_RE.test(id),
@@ -558,6 +579,8 @@ function videoModelId(id) {
 
 function imagesAPIModelId(id) {
   if (typeof id !== "string" || !id) return false
+  const entry = catalogEntry(id)
+  if (entry) return entry.makes === "image"
   const s = id.toLowerCase().split("/").at(-1)
   if (CHAT_IMAGE_RE.test(s) || videoModelId(s)) return false
   return IMAGES_API_KEYWORDS.some((keyword) => s.includes(keyword)) || IMAGE_FAMILY_RE.test(s)
@@ -574,6 +597,8 @@ function videoAPIModel(m) {
   if (!m || typeof m !== "object") return false
   const id = typeof m.id === "string" ? m.id : ""
   if (!id) return false
+  const entry = catalogEntry(id)
+  if (entry) return entry.makes === "video"
   const s = id.toLowerCase().split("/").at(-1)
   if (CHAT_IMAGE_RE.test(s)) return false
   if (videoModelId(s)) return true

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { BeichenApiPlugin } from "../index.mjs"
+import { CATALOG } from "../models.catalog.mjs"
 
 const BASE = "https://images.example.com"
 const auth = (key = "sk-image-test") => ({ type: "api", key, metadata: { baseURL: BASE } })
@@ -155,6 +156,24 @@ test("the relay's own catalogue classifies as its channels page lists it", async
   assert.equal(found["gpt-image-2.6-flare"].capabilities.output.image, true)
   assert.equal(found["gpt-image-2"].capabilities.output.image, true)
   assert.equal(found["grok-imagine-video-1.5-preview"].capabilities.output.video, true)
+})
+
+test("the station's catalogue outranks what a model's id suggests", async (t) => {
+  // The channels page lists a chat model whose id names a maker the keyword
+  // rules know, and an image maker whose id says nothing. The catalogue wins
+  // both ways: that is the point of generating it from the station's own reply.
+  CATALOG["flux-reseller-chat"] = { channel: "X", platform: "openai", makes: "text", in: [] }
+  CATALOG["zephyr-9"] = { channel: "X", platform: "openai", makes: "image", in: ["image"] }
+  try {
+    const found = await discover(t, [{ id: "flux-reseller-chat" }, { id: "zephyr-9" }])
+    assert.equal(found["flux-reseller-chat"].capabilities.output.text, true)
+    assert.equal(found["flux-reseller-chat"].capabilities.output.image, false)
+    assert.equal(found["zephyr-9"].capabilities.output.image, true)
+    assert.equal(found["zephyr-9"].capabilities.output.text, false)
+  } finally {
+    delete CATALOG["flux-reseller-chat"]
+    delete CATALOG["zephyr-9"]
+  }
 })
 
 test("the relay's own reasoning efforts become the model's levels", async (t) => {

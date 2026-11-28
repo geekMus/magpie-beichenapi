@@ -26,21 +26,41 @@
 
 ## 模型能力
 
-中转站的 `/v1/models` 只返回模型 ID，不带模态、上下文或厂商信息。Magpie 只看模型条目里写的字段，而**省略一个标志等于「厂商未表态」**——它会拿模型 ID 去 models.dev 投票猜。所以插件内置了一张按 ID 归属的**模型家族表**，只在一次请求涉及已知家族时补上这些模型自身具备的能力：
+中转站的 `/v1/models` 只返回模型 ID，不带任何模态信息。所以分类**完全来自中转站自己的渠道清单**（`GET /api/v1/channels/available`）：它列出每个渠道、每个平台支持的模型和计费方式——`billing_mode: "image"` 是按张计费的生图模型，其余按 token 计费即对话模型。这份清单由脚本抓取并固化进 [`models.catalog.mjs`](./models.catalog.mjs)：
 
-| 能力 | 覆盖的模型（按代号前缀匹配，新版本自动适用） |
+| 字段 | 来自清单的什么 |
 |---|---|
-| 接收图片 | `claude-*`（fable / opus / sonnet 全系）、`gemini-*`（4-argon / carbon / hydrogen / neon）、`gpt-*` 与 `gta*`（gpt-6 / 6.1 / 6.2、GTA6）、`o3` / `o4`、`grok-*`（4.3–4.7）、`qwen-*-vl`、`glm-*v`、豆包 vision、InternVL、LLaVA、Pixtral、Llama 4、混元 vision、Kimi vision |
-| 接收 PDF | `claude-*`、`gemini-*` |
-| 接收音频 | `gemini-*` |
-| 输出图片 | `gpt-image-*`（2 / 2.5 / 2.6 全系）、`grok-imagine-image-*`，以及 Magpie 关键词表覆盖的其它生图模型 |
-| 输出视频 | `grok-imagine-video-*`、sora、含 `video` / `t2v` / `i2v` 单词的模型，以及 Veo、可灵、Seedance、海螺、CogVideo、Pika、Luma、Runway |
+| `makes` | 计费方式：`image` 生图 / `text` 对话 / `video` 视频 |
+| `in` | 该渠道厂家的输入能力：CC → 图片 + PDF，Gemini → 图片 + PDF + 音频，Grok / OpenAI / 生图 → 图片，国产渠道（GM1、GM2）→ 纯文本 |
+| `channel` / `platform` | 渠道名与模型所属平台 |
 
-`deepseek-*`、`glm-*`（无 `v`）、`kimi-*`、`minimax-*` 等纯文本对话模型不带识图标记，不会被误判成能看图。
+**优先级：中转站目录 > 中转站运行时元数据 > 命名兜底 > 不表态。**
 
-**推理档位同样取自中转站**：Grok 分组在模型列表里返回的 `reasoningEfforts`（low / medium / high / xhigh）会直接成为 Magpie 的思考档位，插件不硬编码。
+- 目录里有的模型一律按目录判定——哪怕它的名字看起来像别的类型
+- 目录没列、但分组仍在提供的模型（例如 `grok-imagine-video-*`、`gpt-image-2.6-*`）才退回 Magpie 的命名规则
+- 两者都没有时插件不替模型下结论，交给 Magpie 自己补
 
-优先级是：**中转站明确给出的 `input_modalities` > 家族表 > 不表态**。两者都没有时插件不替模型下结论，交给 Magpie 自己去补；这样既不会把 Claude 误判成「不能识图」，也不会把没见过的 ID 硬塞进某个家族。规则按前缀维护，厂家出新版本（`claude-opus-6`、`gemini-5-*`、`gpt-7-*`）时无需改插件。
+**推理档位同样取自中转站**：Grok 分组在模型列表里返回的 `reasoningEfforts`（low / medium / high / xhigh）直接成为 Magpie 的思考档位。
+
+### 更新模型清单
+
+渠道变化时重新生成，**不需要改代码**：
+
+```sh
+# 1) 直接用面板登录态拉取（token 从浏览器 DevTools 里复制 Authorization 头）
+node scripts/sync-catalog.mjs --auth "Bearer eyJ..."
+
+# 2) 或者把接口返回值存成文件
+node scripts/sync-catalog.mjs --file channels.json
+
+# 3) 或者从标准输入
+curl -s -H "Authorization: Bearer eyJ..." https://api.beichenapi.com/api/v1/channels/available \
+  | node scripts/sync-catalog.mjs --stdin
+```
+
+脚本写出 `models.catalog.mjs`（带生成标记，**不要手改**），并报告每个渠道的模型数与计费类型。唯一需要手工维护的是 `scripts/sync-catalog.mjs` 里的 `CHANNEL_INPUT`——**一个渠道一行**（不是几十个模型），新增渠道时脚本会把未知渠道列出来提醒。
+
+`npm run catalog:check` 校验目录文件与 `test/fixtures/channels.json` 一致，`npm test` 里也包含这项检查。
 
 ## 视频模型
 

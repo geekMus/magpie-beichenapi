@@ -2,6 +2,18 @@
 
 本项目的主要变更记录在此文件。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## 0.4.0 — 2026-11-28
+
+### 新增
+
+- **模型目录由中转站数据生成**：新增 `scripts/sync-catalog.mjs`，接收中转站 `/api/v1/channels/available` 的返回（可直接用登录态拉取、读文件或从 stdin 管道），解析出每个渠道支持的模型、所属平台与计费方式，写出 `models.catalog.mjs`。插件据此判定模型是生图、视频还是对话，不再依赖任何手写的模型规则。
+- 目录条目保留中转站写的原始 ID（例如 `GTA6`），查找键另用小写形式，不改写站长的命名。
+- `npm run catalog:sync` / `npm run catalog:check`：重新生成与校验目录；`npm test` 内含一致性检查，目录与 `test/fixtures/channels.json` 不一致会失败。
+
+### 变更
+
+- 分类优先级调整为：**中转站目录 > 中转站运行时元数据 > 命名兜底 > 不表态**。目录未列、但分组仍在提供的模型（`grok-imagine-video-*`、`gpt-image-2.6-*`）才使用命名兜底。
+
 ## 0.3.1 — 2026-11-28
 
 ### 修复
