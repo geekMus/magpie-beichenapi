@@ -2,6 +2,13 @@
 
 本项目的主要变更记录在此文件。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## 0.5.1 — 2026-11-28
+
+### 修复
+
+- **视觉得按模型判，不能按渠道判**：国产渠道原先一律标为不支持图片输入，导致 `deepseek-v4-pro` / `deepseek-v4.1-flash` 明明能识图（实测 1024px 图片可用，返回中准确描述图中内容）却不进入 Magpie 的识图模型选择器。现在 `scripts/sync-catalog.mjs` 新增 `MODEL_INPUT`，按模型家族补充该渠道之外的输入能力，目录里这两个模型带上 `in: ["image"]`。
+- **视频品牌补齐**：实测视频分组提供的 `TTseadanco2.5-480/720`、`minimax-h3-original-768p`、`wan3.0-prime-1080p/720p` 此前被判为对话模型，现在与 `Seedance-*`、`wan3.0-video-*` 一样归为视频模型；`wanx` / `wan2` 的原有归类不受影响。
+
 ## 0.5.0 — 2026-11-28
 
 ### 新增

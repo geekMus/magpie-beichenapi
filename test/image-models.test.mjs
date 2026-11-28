@@ -141,9 +141,16 @@ test("the relay's own catalogue classifies as its channels page lists it", async
     assert.equal(found[id].capabilities.input.image, true, id)
     assert.equal(found[id].capabilities.output.text, true, id)
   }
-  // chat models that don't: the domestic text families
-  for (const id of ["deepseek-v4-pro", "deepseek-v4.1-flash", "glm-5.3", "kimi-k3", "minimax-m3.1-flash"]) {
+  // chat models that don't read images: the domestic text families, and the
+  // ones whose ability nobody has proven yet
+  for (const id of ["glm-5.3", "kimi-k3", "minimax-m3.1-flash"]) {
     assert.equal(found[id].capabilities.input.image, false, id)
+    assert.equal(found[id].capabilities.output.text, true, id)
+  }
+  // deepseek-v4 does read a 1024px image (checked live 2026-11-28), and the
+  // station's catalogue says so through MODEL_INPUT
+  for (const id of ["deepseek-v4-pro", "deepseek-v4.1-flash"]) {
+    assert.equal(found[id].capabilities.input.image, true, id)
     assert.equal(found[id].capabilities.output.text, true, id)
   }
   // Gemini reads PDFs and audio too; Claude only PDFs
@@ -174,6 +181,24 @@ test("the station's catalogue outranks what a model's id suggests", async (t) =>
     delete CATALOG["flux-reseller-chat"]
     delete CATALOG["zephyr-9"]
   }
+})
+
+test("the station's video brands are video models, its text brands are not", async (t) => {
+  // the ids a video group actually serves (its own /v1/models, 2026-11-28)
+  const video = ["Seedance-2.0", "Seedance-2.0-Fast", "Seedance-2.0-Mini", "Seedance-2.5",
+    "TTseadanco2.5-480", "TTseadanco2.5-720", "minimax-h3-original-768p",
+    "wan3.0-prime-1080p", "wan3.0-prime-720p", "wan3.0-video-480p"]
+  const found = await discover(t, video.map((id) => ({ id })))
+  for (const id of video) {
+    assert.equal(found[id].capabilities.output.video, true, id)
+    assert.equal(found[id].capabilities.output.text, false, id)
+    assert.equal(found[id].capabilities.output.image, false, id)
+  }
+  // wanx/wan2 stay what they were: an image keyword table entry, and a t2v id
+  const still = await discover(t, [{ id: "wanx2.1-t2v" }, { id: "wan2.5-i2v" }, { id: "wanx2.5-image" }])
+  assert.equal(still["wanx2.1-t2v"].capabilities.output.video, true)
+  assert.equal(still["wan2.5-i2v"].capabilities.output.video, true)
+  assert.equal(still["wanx2.5-image"].capabilities.output.image, true)
 })
 
 test("the relay's own reasoning efforts become the model's levels", async (t) => {

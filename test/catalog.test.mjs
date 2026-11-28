@@ -25,6 +25,9 @@ test("the catalogue carries what the station's channels page says", () => {
   assert.deepEqual(CATALOG["gemini-4-argon"].in, ["image", "pdf", "audio"])
   assert.deepEqual(CATALOG["claude-opus-5-5"].in, ["image", "pdf"])
   assert.deepEqual(CATALOG["kimi-k3"].in, [])
+  // deepseek-v4 reads images: proven against the station, recorded per model
+  assert.deepEqual(CATALOG["deepseek-v4-pro"].in, ["image"])
+  assert.deepEqual(CATALOG["deepseek-v4.1-flash"].in, ["image"])
   assert.equal(CATALOG["grok-4.7"].platform, "grok")
   // The key is the id lower-cased for lookup; the entry keeps the station's
   // own spelling, which is GTA6 — a name its owner chose, not a mistake.

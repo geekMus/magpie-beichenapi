@@ -522,7 +522,7 @@ const VIDEO_WORD_RE = /(?:^|[^a-z0-9])(?:video|t2v|i2v)(?:$|[^a-z0-9])/i
 // Video families whose ids don't name it: the brands a relay resells as
 // video makers. Veo, Kling, Seedance, Hailuo, CogVideo, Pika, Luma and
 // Runway are video models by their vendor's name alone.
-const VIDEO_FAMILY_RE = /^(?:veo-|kling-(?:v|video|standard|pro|master)|seedance|doubao-seedance|hailuo|minimax-hailuo|cogvideo|pika-|luma-|runway)/i
+const VIDEO_FAMILY_RE = /^(?:veo-|kling-(?:v|video|standard|pro|master)|seedance|doubao-seedance|ttse|hailuo|minimax-hailuo|minimax-h3|cogvideo|pika-|luma-|runway|wan[3-9])/i
 
 // ---- what a model's own family takes --------------------------------------
 // The relay answers /v1/models with ids and nothing else: no modalities, no

@@ -47,6 +47,15 @@ const CHANNEL_INPUT = {
   "GM2-Kimi/GLM": [],
 }
 
+// MODEL_INPUT is what a model itself takes in, for the channels whose answer
+// is not the whole story. A domestic channel serves text-only and seeing
+// models side by side, so "the channel takes nothing" is wrong for the ones
+// that do see. Proven against the station: deepseek-v4 reads a 1024px image
+// and answers about it (checked 2026-11-28), where deepseek-v3 and r1 do not.
+const MODEL_INPUT = [
+  [/^deepseek-v(?:4|5)/, ["image"]],
+]
+
 // KIND_WORDS are what a channel or a group names itself: a channel called
 // 生图, or a group called "[生图专用]GPTimage2.6", serves models that make
 // images; one named for video serves video. The station writes these names
@@ -104,7 +113,9 @@ function buildCatalog(channels) {
           if (had.kind !== kind) console.error(`conflict: ${id} is ${had.kind} on ${had.channel} and ${kind} on ${name}`)
           continue
         }
-        out.set(key, { id, channel: name, platform, kind, in: inputs ?? [], hint })
+        const extra = MODEL_INPUT.find(([re]) => re.test(key))?.[1] ?? []
+        const takes = [...new Set([...(inputs ?? []), ...extra])]
+        out.set(key, { id, channel: name, platform, kind, in: takes, hint })
       }
     }
   }
