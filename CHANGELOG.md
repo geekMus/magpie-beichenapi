@@ -2,6 +2,12 @@
 
 本项目的主要变更记录在此文件。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## 0.1.6 — 2026-11-28
+
+### 文档
+
+- 在文档中注明插件基于 [sub2api-magpie-plugin](https://github.com/FischelChern/sub2api-magpie-plugin) 开发，并恢复 LICENSE 中对应的项目署名。
+
 ## 0.1.5 — 2026-11-28
 
 ### 文档

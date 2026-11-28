@@ -2,7 +2,7 @@
 
 ## Project Structure
 
-This is a dependency-free Magpie provider plugin for **Beichen API (北辰 API)**, the relay station at <https://beichenapi.com>. It uses Node.js 20+ and native JavaScript ES modules.
+This is a dependency-free Magpie provider plugin for **Beichen API (北辰 API)**, the relay station at <https://beichenapi.com>. It is developed based on [sub2api-magpie-plugin](https://github.com/FischelChern/sub2api-magpie-plugin). It uses Node.js 20+ and native JavaScript ES modules.
 
 - `index.mjs`: the only plugin entry point. It contains account authentication, built-in and configured site addresses, four-protocol request routing, model discovery and image-model classification, usage/plan conversion, request headers and automatic icon discovery.
 - `test/plugin.test.mjs`: authentication, account naming, request headers, protocol identity, request-body compatibility, usage mapping and loopback HTTP integration.

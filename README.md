@@ -313,3 +313,5 @@ git push origin v0.1.0
 ## 许可证
 
 本项目使用 MIT 许可，见 [LICENSE](./LICENSE)。`image.png` 为项目图标资源，使用北辰官方 Logo，仅用于品牌标识。
+
+本项目基于 [sub2api-magpie-plugin](https://github.com/FischelChern/sub2api-magpie-plugin) 开发，感谢原作者与贡献者。

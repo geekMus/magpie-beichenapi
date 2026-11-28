@@ -313,3 +313,5 @@ The package is not published to npm. GitHub users can clone the repository, or d
 ## License
 
 This project is licensed under the MIT License; see [LICENSE](./LICENSE). `image.png` is the project icon asset, using the official Beichen logo for branding only.
+
+This plugin is developed based on [sub2api-magpie-plugin](https://github.com/FischelChern/sub2api-magpie-plugin). Thanks to the original authors and contributors.
