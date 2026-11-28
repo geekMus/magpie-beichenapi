@@ -45,7 +45,13 @@ The relay's `/v1/models` names ids and nothing else: no modalities, no vendor. S
 
 ### Updating the model catalogue
 
-Regenerate when the station's channels change — **no code change needed**:
+Regenerate when the station's channels change — **no code change needed**. The easiest way is to **run it with no arguments** and answer the prompts:
+
+```sh
+node scripts/sync-catalog.mjs      # or: npm run catalog
+```
+
+The wizard asks how to get the reply (① a panel token, fetched for you; ② a JSON file; ③ pasting JSON), then prints each channel's model count and what changes against the committed catalogue (added / removed / changed) before writing anything. Flags skip the wizard:
 
 ```sh
 # 1) fetch it with a panel sign-in (copy the Authorization header from DevTools;
