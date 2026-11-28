@@ -76,6 +76,7 @@ const QUERY_DEFAULTS = {
   effortsTimeoutMs: TIMEOUT,
   modelsTtlMs: 60_000,
   usageTtlMs: 5000,
+  billingTtlMs: 60_000,
   effortsTtlMs: 300_000,
   maxResponseBytes: 4 << 20,
 }
@@ -1486,10 +1487,21 @@ function fromUsage(u) {
   return { plan, error: "该密钥的分组没有有效订阅", windows: [] }
 }
 
-// The plan tag is a sign-in indicator, not a plan name: whatever the relay
-// calls this key's group or balance, a working usage query reads 已登录 —
-// the group's own display stays in magpie's plan and routing views. A
-// failed query keeps the tag off so the error can speak for itself.
+// The wallet-balance mode hardcodes 钱包余额 for its plan tag. The bound
+// group's display name (the same text the relay console shows, asked through
+// /v1/sub2api/billing?include=group) is friendlier and matches the
+// subscription mode, whose planName is already the group name. Keys without
+// a group, simple-mode relays and any query failure keep the plain tag:
+// this lookup is best effort and never fails usage itself.
+async function groupTag(query, base, key, extra, settings, report) {
+  try {
+    const billing = await query(base, "/v1/sub2api/billing?include=group", key, extra, settings, report, "billing")
+    const name = typeof billing?.group_name === "string" ? billing.group_name.trim() : ""
+    if (name) return name
+  } catch {}
+  return undefined
+}
+
 async function usage(client, id, auth, base, extra, query, settings, report) {
   if (auth?.type !== "api" || !auth.key) return { error: "未登录" }
   if (!base) return { error: "该密钥没有保存 北辰 API 地址，请重新登录" }
@@ -1498,7 +1510,10 @@ async function usage(client, id, auth, base, extra, query, settings, report) {
   const named0 = user ? { user } : {}
   try {
     const out = fromUsage(await query(base, "/v1/usage", auth.key, extra, settings, report, "usage"))
-    if (!out.error) out.plan = "已登录"
+    if (out.balance !== undefined && !out.error) {
+      const tag = await groupTag(query, base, auth.key, extra, settings, report)
+      if (tag) out.plan = tag
+    }
     return { ...named0, ...out }
   } catch (e) {
     return { ...named0, error: String(e?.message ?? e), windows: [], ...(e?.signIn ? { signIn: e.signIn } : {}) }
