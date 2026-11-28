@@ -235,6 +235,19 @@ Every sign-in adds one API key as an independent Magpie account. The plugin quer
 - Catalogs are isolated per key: models listed only for key A are sent by A, and after Magpie selects an account the request uses that account's own address, key and headers.
 - A failed refresh never falls back to the host catalog, another account's catalog or an expired list. An ordinary catalog error briefly blocks that account's existing model sends and clears after a successful refresh.
 
+## Per-account model routing
+
+API keys in different groups may have different models. One account may only serve chat models while another only serves image models. The plugin queries `GET /v1/models` per account and hands each result to Magpie, which stores it per account (`accounts[].models` in `plugin-providers.json`). As a result:
+
+- Magpie only sends a model's request to an account whose model list actually contains it; no manual switching is needed;
+- chat models land on the chat account and image models on the image account automatically;
+- an account that does not list a model is never asked for it, avoiding `404 model_not_found`.
+
+Prerequisites:
+
+- Each account's model list must have been fetched successfully at least once. If an account's `/v1/models` query failed, Magpie treats it as serving everything and may route requests to it incorrectly. Click "Refetch models" in Magpie's provider page to confirm both accounts' lists.
+- When two accounts both serve a model, Magpie's routing strategy (order, usage, weight…) picks one; the plugin does not interfere.
+
 ## Automatic icons
 
 With a configured site address, the plugin reads the home page's `<link rel="icon">` / `apple-touch-icon` while loading configuration and falls back to `favicon.ico` under the deployment prefix and at the origin root. An account discovers its icon in the background when its model list first loads, without blocking the catalog.

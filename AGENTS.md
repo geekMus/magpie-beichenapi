@@ -47,6 +47,10 @@ Image-model classification follows Magpie's Images API keyword list plus explici
 - Do not synthesize image model IDs (for example `*-fast` variants) and do not ship a skill. Beichen API serves `gpt-image-*` through the OpenAI Images API; Magpie's native image-generation UI consumes the catalog entries.
 - Update the classification only together with tests when Magpie's host-side rules change.
 
+## Per-account model routing
+
+The plugin reports each account's own `/v1/models` result; Magpie stores it per account and only routes a model to accounts that list it. Keep it that way: never merge account model lists, never fall back to another account's catalog, and never return a shared list for a specific account (see `models()`, `catalogKey`, and the per-scope caches). A failed query must surface as an error rather than a broad list, because a broad list makes Magpie route models to an account that cannot serve them.
+
 ## Build, Test and Development Commands
 
 No dependency installation, compilation or standalone development server is required.

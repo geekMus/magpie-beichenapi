@@ -568,3 +568,42 @@ test("real HTTP multi-key catalogs and selected-account transports retain the ma
   await assert.rejects(loaders[0].fetch(origin + "/b/v1/chat/completions"), /outside/)
   await plugin.config({})
 })
+
+
+test("each account reports only the models its own key lists", async (t) => {
+  // A chat-only key and an image-only key on the same site must not see each
+  // other's models: Magpie routes a model only to accounts that list it.
+  const plugin = await BeichenApiPlugin({}, fresh)
+  t.mock.method(globalThis, "fetch", async (input, init) => {
+    if (init?.credentials === "omit") return new Response(null, { status: 404 })
+    const call = { url: String(input), headers: new Headers(init?.headers) }
+    if (call.url.includes("/v1/models")) {
+      const key = call.headers.get("authorization")
+      return Response.json(catalog(...(key === "Bearer chat-key" ? ["deepseek-v4.1-flash"] : ["gpt-image-2.6-exact"])))
+    }
+    return new Response(null, { status: 404 })
+  })
+
+  const chat = await plugin.provider.models(previous, { auth: account("chat-key") })
+  const image = await plugin.provider.models(previous, { auth: account("image-key") })
+
+  assert.deepEqual(Object.keys(chat), ["deepseek-v4.1-flash"])
+  assert.deepEqual(Object.keys(image), ["gpt-image-2.6-exact"])
+  assert.equal(image["gpt-image-2.6-exact"].capabilities.output.image, true)
+  assert.equal(chat["deepseek-v4.1-flash"].capabilities.output.image, false)
+})
+
+test("a failed account catalog surfaces an error instead of a shared list", async (t) => {
+  // Returning a broad list for a failed account would make Magpie route models
+  // to a key that cannot serve them.
+  const plugin = await BeichenApiPlugin({}, fresh)
+  t.mock.method(globalThis, "fetch", async (input, init) => {
+    if (init?.credentials === "omit") return new Response(null, { status: 404 })
+    const call = { url: String(input), headers: new Headers(init?.headers) }
+    if (call.headers.get("authorization") === "Bearer chat-key") return Response.json(catalog("deepseek-v4.1-flash"))
+    return new Response("unavailable", { status: 503 })
+  })
+
+  assert.deepEqual(Object.keys(await plugin.provider.models(previous, { auth: account("chat-key") })), ["deepseek-v4.1-flash"])
+  await assert.rejects(plugin.provider.models(previous, { auth: account("broken-key") }), /503/)
+})
