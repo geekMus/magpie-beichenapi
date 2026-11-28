@@ -33,6 +33,7 @@ The relay's `/v1/models` names ids and nothing else: no modalities, no vendor. S
 | `makes` | The billing mode: `image` makes images, `text` chats, `video` makes videos |
 | `in` | The channel's vendor abilities: CC → images + PDFs, Gemini → images + PDFs + audio, Grok / OpenAI / 生图 → images, the domestic channels (GM1, GM2) → text only |
 | `channel` / `platform` | The channel it is served on and its platform |
+| `hint` | The purpose a channel or group names itself (`生图`, `视频`): a per-token channel that calls itself an image or video line classifies its models that way |
 
 **Precedence: the station's catalogue > the station's runtime metadata > naming fallback > saying nothing.**
 
@@ -47,8 +48,9 @@ The relay's `/v1/models` names ids and nothing else: no modalities, no vendor. S
 Regenerate when the station's channels change — **no code change needed**:
 
 ```sh
-# 1) fetch it with a panel sign-in (copy the Authorization header from DevTools)
-node scripts/sync-catalog.mjs --auth "Bearer eyJ..."
+# 1) fetch it with a panel sign-in (copy the Authorization header from DevTools;
+#    the token alone is enough — "Bearer " is added when missing)
+node scripts/sync-catalog.mjs --auth "eyJ..."
 
 # 2) or from a saved reply
 node scripts/sync-catalog.mjs --file channels.json
@@ -61,6 +63,8 @@ curl -s -H "Authorization: Bearer eyJ..." https://api.beichenapi.com/api/v1/chan
 The script writes `models.catalog.mjs` (marked generated — **do not edit by hand**) and reports each channel's model count and billing kinds. The only hand-kept thing is `CHANNEL_INPUT` in `scripts/sync-catalog.mjs` — **one line per channel**, not per model; an unknown channel is reported so it can be added.
 
 `npm run catalog:check` verifies the committed catalogue against `test/fixtures/channels.json`; `npm test` runs that check too.
+
+**Channel and group names count too**: a channel or group named with `生图` / `image` / `draw` classifies its per-token models as image makers, one named with `视频` / `video` / `t2v` / `i2v` as video makers. A name mentioning both decides nothing and leaves each model to its billing mode.
 
 Precedence is **the relay's own `input_modalities` > the family table > saying nothing**. With neither, the plugin doesn't decide for the model — Magpie fills it in. So a Claude is never wrongly denied its screenshots, and an id nobody knows is never forced into a family. The rules are prefix-keyed, so a vendor's new generation (`claude-opus-6`, `gemini-5-*`, `gpt-7-*`) needs no plugin change.
 

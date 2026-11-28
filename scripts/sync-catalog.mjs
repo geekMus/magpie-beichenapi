@@ -16,7 +16,8 @@
 // know is reported, and its models get no input abilities rather than a guess.
 //
 // Usage:
-//   node scripts/sync-catalog.mjs --auth "Bearer eyJ..."      fetch and write
+//   node scripts/sync-catalog.mjs --auth "eyJ..."             fetch and write
+//     (the token alone is enough; "Bearer " is added when missing)
 //   node scripts/sync-catalog.mjs --file channels.json        from a saved reply
 //   cat channels.json | node scripts/sync-catalog.mjs --stdin from a pipe
 //   node scripts/sync-catalog.mjs --file channels.json --check  verify only
@@ -28,7 +29,7 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..")
-const OUT = join(ROOT, "models.catalog.mjs")
+const OUT_DEFAULT = join(ROOT, "models.catalog.mjs")
 const DEFAULT_URL = "https://api.beichenapi.com/api/v1/channels/available"
 
 // CHANNEL_INPUT is what each channel's models take in, by the channel's own
@@ -59,9 +60,12 @@ async function readReply(argv) {
     return Buffer.concat(chunks).toString("utf8")
   }
   const auth = argOf(argv, "auth")
-  if (!auth) throw new Error("give --auth \"Bearer …\", --file <path>, or --stdin")
+  if (!auth) throw new Error("give --auth <token>, --file <path>, or --stdin")
+  // The token alone is enough: a panel's Authorization header is "Bearer <jwt>",
+  // and pasting just the jwt is what people copy out of DevTools.
+  const header = /^bearer\s/i.test(auth.trim()) ? auth.trim() : `Bearer ${auth.trim()}`
   const url = argOf(argv, "url") ?? DEFAULT_URL
-  const res = await fetch(url, { headers: { accept: "application/json", authorization: auth } })
+  const res = await fetch(url, { headers: { accept: "application/json", authorization: header } })
   if (!res.ok) throw new Error(`${url} answered HTTP ${res.status}`)
   return res.text()
 }
@@ -73,6 +77,25 @@ function channelsOf(parsed) {
   return data
 }
 
+// KIND_WORDS are what a channel or a group names itself: a channel called
+// 生图, or a group called "[生图专用]GPTimage2.6", serves models that make
+// images; one named for video serves video. The station writes these names
+// itself, so they are its own statement about the channel's purpose — the
+// billing mode answers per model where it says so, and this answers for a
+// channel whose models are billed per token all the same.
+const KIND_WORDS = [
+  ["image", ["生图", "图像", "绘图", "画图", "image", "draw"]],
+  ["video", ["视频", "影片", "video", "t2v", "i2v"]],
+]
+
+// hintOf is the kind a channel's own names point at, when they point at
+// exactly one: a channel that says it does both leaves every model to its own
+// billing mode rather than guessing which of the two it is.
+function hintOf(text) {
+  const found = KIND_WORDS.filter(([, words]) => words.some((w) => text.includes(w))).map(([kind]) => kind)
+  return found.length === 1 ? found[0] : undefined
+}
+
 function buildCatalog(channels) {
   const out = new Map()
   const unknown = new Map()
@@ -82,6 +105,9 @@ function buildCatalog(channels) {
     if (!inputs) unknown.set(name, unknown.get(name) ?? [])
     for (const section of Array.isArray(channel?.platforms) ? channel.platforms : []) {
       const platform = typeof section?.platform === "string" ? section.platform : ""
+      const groups = Array.isArray(section?.groups) ? section.groups : []
+      const named = [name, channel?.description ?? "", ...groups.map((g) => `${g?.name ?? ""} ${g?.description ?? ""}`)].join(" ")
+      const hint = hintOf(named)
       for (const model of Array.isArray(section?.supported_models) ? section.supported_models : []) {
         const id = typeof model?.name === "string" ? model.name.trim() : ""
         if (!id) continue
@@ -96,7 +122,7 @@ function buildCatalog(channels) {
           if (had.kind !== kind) console.error(`conflict: ${id} is ${had.kind} on ${had.channel} and ${kind} on ${name}`)
           continue
         }
-        out.set(key, { id, channel: name, platform, kind, in: inputs ?? [] })
+        out.set(key, { id, channel: name, platform, kind, in: inputs ?? [], hint })
       }
     }
   }
@@ -113,7 +139,8 @@ function render(entries, source) {
     // The key is the id lower-cased so a lookup never depends on case, and
     // "id" keeps the station's own spelling exactly as it wrote it: the
     // catalogue records what the station says, it never renames a model.
-    return `  ${(JSON.stringify(e.id.toLowerCase()) + ":").padEnd(26)} { id: ${JSON.stringify(e.id)}, channel: ${JSON.stringify(e.channel)}, platform: ${JSON.stringify(e.platform)}, makes: ${JSON.stringify(e.kind)}, ${takes} },`
+    const hint = e.hint && e.kind === "text" ? `, hint: ${JSON.stringify(e.hint)}` : ""
+    return `  ${(JSON.stringify(e.id.toLowerCase()) + ":").padEnd(26)} { id: ${JSON.stringify(e.id)}, channel: ${JSON.stringify(e.channel)}, platform: ${JSON.stringify(e.platform)}, makes: ${JSON.stringify(e.kind)}, ${takes}${hint} },`
   })
   return `// Generated by scripts/sync-catalog.mjs — do not edit by hand.
 // Source: ${source}
@@ -149,6 +176,7 @@ const source = argOf(argv, "url") ?? "a saved channels reply"
 const next = render(entries, source)
 const kinds = [...entries.values()].reduce((acc, e) => ({ ...acc, [e.kind]: (acc[e.kind] ?? 0) + 1 }), {})
 
+const OUT = argOf(argv, "out") ?? OUT_DEFAULT
 if (argv.includes("--check")) {
   let current = ""
   try { current = await readFile(OUT, "utf8") } catch {}

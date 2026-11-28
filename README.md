@@ -33,6 +33,7 @@
 | `makes` | 计费方式：`image` 生图 / `text` 对话 / `video` 视频 |
 | `in` | 该渠道厂家的输入能力：CC → 图片 + PDF，Gemini → 图片 + PDF + 音频，Grok / OpenAI / 生图 → 图片，国产渠道（GM1、GM2）→ 纯文本 |
 | `channel` / `platform` | 渠道名与模型所属平台 |
+| `hint` | 渠道或分组名字里的用途词（`生图`、`视频`）：计费方式按 token、但渠道自称是生图/视频专线时，据此归类 |
 
 **优先级：中转站目录 > 中转站运行时元数据 > 命名兜底 > 不表态。**
 
@@ -47,8 +48,8 @@
 渠道变化时重新生成，**不需要改代码**：
 
 ```sh
-# 1) 直接用面板登录态拉取（token 从浏览器 DevTools 里复制 Authorization 头）
-node scripts/sync-catalog.mjs --auth "Bearer eyJ..."
+# 1) 直接用面板登录态拉取（DevTools 里复制 Authorization；只给 E 开头的 token 也行，脚本会补 Bearer）
+node scripts/sync-catalog.mjs --auth "eyJ..."
 
 # 2) 或者把接口返回值存成文件
 node scripts/sync-catalog.mjs --file channels.json
@@ -61,6 +62,8 @@ curl -s -H "Authorization: Bearer eyJ..." https://api.beichenapi.com/api/v1/chan
 脚本写出 `models.catalog.mjs`（带生成标记，**不要手改**），并报告每个渠道的模型数与计费类型。唯一需要手工维护的是 `scripts/sync-catalog.mjs` 里的 `CHANNEL_INPUT`——**一个渠道一行**（不是几十个模型），新增渠道时脚本会把未知渠道列出来提醒。
 
 `npm run catalog:check` 校验目录文件与 `test/fixtures/channels.json` 一致，`npm test` 里也包含这项检查。
+
+**渠道/分组的命名也参与判定**：渠道或分组名里出现 `生图`、`图像`、`绘图`、`image` 等词，该渠道下按 token 计费的模型就归为生图；出现 `视频`、`影片`、`video`、`t2v`、`i2v` 则归为视频。名字同时提到两种时不做猜测，交回各自模型的计费方式。
 
 ## 视频模型
 

@@ -1,5 +1,7 @@
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import test from "node:test"
@@ -32,4 +34,57 @@ test("the catalogue carries what the station's channels page says", () => {
 
 test("a model the station serves on two channels keeps the first listing", () => {
   assert.equal(CATALOG["deepseek-v4-pro"].channel, "GM1-DS/Minimax")
+})
+
+test("a channel's own name says what its per-token models make", () => {
+  // A station that bills a video channel's models per token says nothing about
+  // the kind in the pricing; the channel's own name does, and that is kept.
+  const reply = {
+    code: 0,
+    data: [{
+      name: "视频专线",
+      description: "视频生成渠道",
+      platforms: [{
+        platform: "openai",
+        groups: [{ name: "视频专用分组" }],
+        supported_models: [{ name: "veo-x", pricing: { billing_mode: "token" } }],
+      }],
+    }],
+  }
+  const dir = mkdtempSync(join(tmpdir(), "catalog-"))
+  try {
+    const input = join(dir, "reply.json")
+    const out = join(dir, "catalog.mjs")
+    writeFileSync(input, JSON.stringify(reply))
+    execFileSync(process.execPath, ["scripts/sync-catalog.mjs", "--file", input, "--out", out], { cwd: ROOT, stdio: "pipe" })
+    const written = readFileSync(out, "utf8")
+    assert.match(written, /"veo-x":[\s\S]*makes: "text"/)
+    assert.match(written, /"veo-x":[\s\S]*hint: "video"/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test("a channel that names both kinds gives its models no hint", () => {
+  const reply = {
+    code: 0,
+    data: [{
+      name: "生图生视频渠道",
+      platforms: [{
+        platform: "openai",
+        groups: [{ name: "混合分组" }],
+        supported_models: [{ name: "mixed-x", pricing: { billing_mode: "token" } }],
+      }],
+    }],
+  }
+  const dir = mkdtempSync(join(tmpdir(), "catalog-"))
+  try {
+    const input = join(dir, "reply.json")
+    const out = join(dir, "catalog.mjs")
+    writeFileSync(input, JSON.stringify(reply))
+    execFileSync(process.execPath, ["scripts/sync-catalog.mjs", "--file", input, "--out", out], { cwd: ROOT, stdio: "pipe" })
+    assert.doesNotMatch(readFileSync(out, "utf8"), /hint:/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

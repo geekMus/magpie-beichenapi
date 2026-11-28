@@ -551,6 +551,15 @@ function catalogEntry(id) {
   return CATALOG[id.toLowerCase()] ?? CATALOG[id.toLowerCase().split("/").at(-1)]
 }
 
+// catalogueKind is what the station says a listed model makes. Its billing mode
+// answers first (per image, per video, per token); where that is the plain
+// per-token mode, the channel and group names it writes answer instead — a
+// channel called 生图 or a group called "[生图专用]…" serves models that make
+// images even when the station bills them per token.
+function catalogueKind(entry) {
+  return entry.makes !== "text" ? entry.makes : entry.hint ?? "text"
+}
+
 // capabilityFamily is what a model takes in. The station's catalogue answers
 // for every model it lists (a channel's vendor abilities); the id's family is
 // the fallback for ids the page doesn't list, which the station still serves
@@ -580,7 +589,7 @@ function videoModelId(id) {
 function imagesAPIModelId(id) {
   if (typeof id !== "string" || !id) return false
   const entry = catalogEntry(id)
-  if (entry) return entry.makes === "image"
+  if (entry) return catalogueKind(entry) === "image"
   const s = id.toLowerCase().split("/").at(-1)
   if (CHAT_IMAGE_RE.test(s) || videoModelId(s)) return false
   return IMAGES_API_KEYWORDS.some((keyword) => s.includes(keyword)) || IMAGE_FAMILY_RE.test(s)
@@ -598,7 +607,7 @@ function videoAPIModel(m) {
   const id = typeof m.id === "string" ? m.id : ""
   if (!id) return false
   const entry = catalogEntry(id)
-  if (entry) return entry.makes === "video"
+  if (entry) return catalogueKind(entry) === "video"
   const s = id.toLowerCase().split("/").at(-1)
   if (CHAT_IMAGE_RE.test(s)) return false
   if (videoModelId(s)) return true
