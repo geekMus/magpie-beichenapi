@@ -9,6 +9,7 @@
 - `scripts/sync-catalog.mjs` 支持**交互向导**：不带任何参数运行（或 `npm run catalog`）即可在终端里选择输入方式——① 粘贴面板 token 自动请求接口、② 指定 JSON 文件、③ 直接粘贴 JSON（单独一行 `.` 结束）。生成前会打印各渠道模型数与相对现有目录的差异（新增/移除/变更），确认后才写入；差异为空时会再问一次。
 - 新增 `--wizard` 强制走向导（管道里也能用），`--help` 输出用法。
 - `--auth` 只接受裸 token 时自动补 `Bearer `。
+- npm 脚本：`npm run catalog` 进入向导，`npm run catalog:check` 校验目录与样本一致。
 
 ### 修复
 

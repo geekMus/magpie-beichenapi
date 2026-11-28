@@ -18,7 +18,6 @@
     "test": "node --test",
     "check": "node --check index.mjs",
     "catalog": "node scripts/sync-catalog.mjs",
-    "catalog:sync": "node scripts/sync-catalog.mjs --auth",
     "catalog:check": "node scripts/sync-catalog.mjs --file test/fixtures/channels.json --check",
     "hooks:install": "git config --local core.hooksPath .githooks"
   },
